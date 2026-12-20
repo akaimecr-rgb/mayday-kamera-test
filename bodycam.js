@@ -71,10 +71,11 @@ function camWant(forceCPU){
 }
 // Tek algılayıcıyı kurar. Hata verirse yalnız o algılayıcı "hata" olur; diğerleri etkilenmez.
 async function camBuild(k,forceCPU=false){
- const d=cam.det[k],c=CAM_DET[k]
+ const d=cam.det[k],c=CAM_DET[k],ep=cam.epoch,path=c.path()
  d.state=d.rebuilding?'yeniden kuruluyor':'yükleniyor';if(!d.rebuilding)d.err='';camStatus()
  try{
-  if(!d.buf||d.bufPath!==c.path()){d.buf=null;d.load=0;cam.step=c.name+' modeli iniyor…';camStatus();d.buf=await camFetch(MODEL+c.path(),p=>{d.load=p;camStatus(true)});d.bufPath=c.path()}
+  if(!d.buf||d.bufPath!==path){d.buf=null;d.load=0;cam.step=c.name+' modeli iniyor…';camStatus();d.buf=await camFetch(MODEL+path,p=>{d.load=p;camStatus(true)});d.bufPath=path}
+  if(ep!==cam.epoch||d!==cam.det[k])return
   cam.step=c.name+' modeli kuruluyor…';camStatus()
   let inst=null,last=null
   for(const dg of camWant(forceCPU)){
@@ -82,6 +83,7 @@ async function camBuild(k,forceCPU=false){
    catch(e){last=e;if(dg==='GPU'){cam.gpuBroken=true;d.fell='GPU kurulamadı → CPU ('+camErrText(e)+')'}}
   }
   if(!inst)throw last||Error('kurulamadı')
+  if(ep!==cam.epoch||d!==cam.det[k]){inst.close?.();return}
   const old=cam[k];cam[k]=inst;if(old&&old!==inst)try{old.close?.()}catch{}
   if(k==='pose')cam.poseModel=cam.model
   Object.assign(d,{state:'hazır',msSum:0,msN:0,errRun:0,since:0,hitsSince:0,otherSince:0,missRun:0,otherMiss:0,verified:false})
@@ -99,7 +101,7 @@ async function camModels(ep){
  if(!cam.vision){
   cam.lib='yükleniyor';cam.step='MediaPipe kütüphanesi iniyor…';camStatus()
   try{cam.vision=await import(MP+'/vision_bundle.mjs');cam.files=await cam.vision.FilesetResolver.forVisionTasks(MP+'/wasm');cam.lib='hazır'}
-  catch(e){cam.lib='hata';cam.error='MediaPipe kütüphanesi yüklenemedi (internet?): '+camErrText(e);camStatus();return}
+  catch(e){cam.vision=null;cam.lib='hata';cam.libErr=camErrText(e);cam.step='İndirme başarısız';cam.error='MediaPipe yüklenemedi. İnternet bağlantısını kontrol edip tekrar dene.';camStatus();return}
  }
  if(cam.pose&&cam.poseModel!==cam.model){try{cam.pose.close?.()}catch{};cam.pose=null;const b=cam.det.pose;cam.det.pose=camNewDet();cam.det.pose.fell=b.fell}
  for(const k of ['face','pose','hand']){
@@ -112,6 +114,61 @@ async function camModels(ep){
  cam.step=bad.length?'Hazır (çalışmayan: '+bad.map(k=>CAM_DET[k].name).join(', ')+')':'Hazır'
  camStatus()
 }
+// Tek aktarımda bir kare. İşçi meşgulken eski kareleri sıraya koyma.
+function camEndWorker(){
+ clearTimeout(cam.watch)
+ cam.worker?.terminate();cam.worker=cam.sendFrame=null;cam.busy=cam.workerReady=false
+ cam.loaded?.();cam.loaded=null
+}
+function camStartModels(ep){
+ if(typeof Worker==='undefined'||typeof OffscreenCanvas==='undefined'||typeof createImageBitmap==='undefined'||
+    location.protocol==='file:'||cam.noWorker)return camModels(ep)
+ let worker
+ try{worker=new Worker('body-worker.js')}catch{return camModels(ep)}
+ cam.worker=worker;cam.step='Algılama başlatılıyor…'
+ const active=()=>ep===cam.epoch&&cam.worker===worker
+ const loaded=new Promise(resolve=>{cam.loaded=resolve})
+ const fallback=async why=>{
+  if(!active())return
+  const done=cam.loaded;cam.loaded=null;camEndWorker()
+  cam.noWorker=true;cam.loading=true;cam.error='';cam.lib='bekliyor'
+  cam.notice='İşçi kullanılamadı, ana iş parçacığına geçildi. '+why
+  for(const k in CAM_DET)cam.det[k]=camNewDet()
+  try{await camModels(ep)}finally{if(ep===cam.epoch){cam.loading=false;camStatus()}done?.()}
+ }
+ const guard=ms=>{clearTimeout(cam.watch);cam.watch=setTimeout(()=>fallback('Zaman aşımı'),ms)}
+ worker.onerror=e=>{e.preventDefault();fallback(e.message||'Yükleme hatası')}
+ worker.onmessageerror=()=>fallback('Kare aktarılamadı')
+ worker.onmessage=({data})=>{
+  if(!active())return
+  if(data.fail)return fallback(data.fail)
+  if(data.status){
+   Object.assign(cam,data.status)
+   if(Object.values(cam.det).some(d=>d.state==='hazır'||d.state==='çalışıyor'))cam.workerReady=true
+   if(data.ready){
+    if(cam.error)return fallback(cam.error)
+    if(!cam.busy)clearTimeout(cam.watch)
+    cam.loaded?.();cam.loaded=null
+   }else if(cam.loading&&!cam.busy)guard(45000)
+   camStatus(true)
+  }
+  if(data.res){
+   clearTimeout(cam.watch);cam.busy=false;cam.t=data.t;cam.processed++
+   camApply(data.res,data.now,cam.meta)
+  }
+ }
+ cam.sendFrame=(v,now)=>{
+  if(!active()||cam.busy||!cam.workerReady)return
+  cam.busy=true;guard(5000)
+  createImageBitmap(v).then(bitmap=>{
+   if(!active()){bitmap.close();return}
+   try{worker.postMessage({bitmap,now},[bitmap])}catch(e){bitmap.close();fallback(camErrText(e))}
+  }).catch(e=>fallback(camErrText(e)))
+ }
+ guard(15000)
+ worker.postMessage({init:{gl:camGpuInfo(),model:cam.model,delegate:cam.delegate}})
+ return loaded
+}
 async function toggleCam(){
  if(cam.on||cam.loading){stopCam();return}
  if(!navigator.mediaDevices?.getUserMedia){
@@ -119,7 +176,7 @@ async function toggleCam(){
   return msg(cam.error+' Tuş ve fareyle işaret yap.')
  }
  const ep=++cam.epoch
- cam.loading=true;cam.error='';cam.notice='';cam.step='Kamera izni bekleniyor…';camStatus()
+ cam.loading=true;cam.error=cam.libErr=cam.notice='';cam.step='Kamera izni bekleniyor…';camStatus()
  msg('Kamera açılıyor… (ilk açılış birkaç saniye sürer)');cache='';update()
  // 1) Kamera — dokunuşun hemen ardından (iOS: play() kullanıcı dokunuşuna bağlı). 640×480 yeterli: modeller girdiyi 256 px'e küçültür.
  let stream
@@ -144,17 +201,24 @@ async function toggleCam(){
   cam.notice='Görüntü oynatılamadı ('+(e?.name||'?')+'): ekrana bir kez dokun.';camStatus()
   const go=()=>{v.play().then(()=>{cam.notice='';camStatus()}).catch(()=>{})};addEventListener('pointerdown',go,{once:true})
  }
- cam.on=true;cam.cost=[];cam.seenAt=[0,0,0,0];cam.lastRun=0;camStatus()
+ if(ep!==cam.epoch)return
+ cam.on=true;cam.cost=[];cam.seenAt=[0,0,0,0];cam.lastRun=0
+ cam.faceRes=cam.ref=null;cam.solveErr='';cam.frames=cam.fps=cam.solveOk=0;cam.fpsAt=performance.now()
+ bodySmooth.reset();myBody=Body.neutral();camStatus()
  msg('Kamera açık. Başın, kolların ve ellerin görünsün.')
  camLoop()
  // 2) Modeller sırayla (telefon belleği: üçü aynı anda kurulmaz). Hazır olan hemen çalışmaya başlar.
- await camModels(ep)
+ await camStartModels(ep)
  if(ep===cam.epoch){cam.loading=false;camStatus()}
  cache='';update()
 }
 function stopCam(){
  cam.epoch++
  cam.on=cam.loading=false
+ if(cam.worker){
+  camEndWorker();cam.lib='bekliyor'
+  for(const k in CAM_DET)cam.det[k]=camNewDet()
+ }
  if(cam.video){cam.video.srcObject?.getTracks().forEach(t=>t.stop());cam.video.srcObject=null;cam.video.remove()}
  cam.stream=null
  if(typeof update==='function'&&!menu){cache='';update()}
@@ -178,9 +242,11 @@ function camLoop(){
  function camFrame(_,meta){
   if(!cam.on||ep!==cam.epoch)return
   const now=performance.now()
-  if(now-cam.lastRun>=25&&v.readyState>=2&&v.videoWidth&&!document.hidden&&(meta||v.currentTime!==lastT)){
-   cam.lastRun=now;cam.meta=meta||null;lastT=v.currentTime
-   camProcess(v,now,meta)
+  const stamp=meta?.mediaTime!=null?meta.mediaTime*1000:now
+  if(!cam.busy&&(cam.lastRun===0||stamp-cam.lastRun>=25||stamp<cam.lastRun)&&v.readyState>=2&&v.videoWidth&&!document.hidden&&(meta||v.currentTime!==lastT)){
+   cam.lastRun=stamp;cam.meta=meta||null;lastT=v.currentTime
+   if(cam.worker)cam.sendFrame(v,now)
+   else if(cam.face||cam.pose||cam.hand)camProcess(v,now,meta)
   }
   next()
  }
@@ -200,7 +266,8 @@ function camRun(k,v,now){
  }
 }
 function camProcess(v,now,meta){
- const D=cam.det,pw=v.videoWidth,ph=v.videoHeight
+ const start=performance.now(),D=cam.det,pw=v.videoWidth||v.width,ph=v.videoHeight||v.height
+ cam.t.pose=cam.t.hand=cam.t.face=0
  const pose=camRun('pose',v,now),hands=camRun('hand',v,now)
  const slow=cam.cost.length>8&&cam.cost.reduce((a,b)=>a+b)/cam.cost.length>24
  let faceRan=false
@@ -242,19 +309,24 @@ function camProcess(v,now,meta){
   for(const k of ks)camRebuild(k,'GPU (aşağıdaki not)',false);cam.notice=''
  }
  if(now-(cam.hzAt||0)>=1000){const dt=(now-(cam.hzAt||now-1000))/1000;for(const k of ks){const d=D[k];d.hz=d.hitCnt/dt;d.runHz=d.cnt/dt;d.hitCnt=d.cnt=0}cam.hzAt=now}
- // Çözüm: ayrı try. Görülen yüz yalnız-el karelerinde referans olur.
+ const spent=performance.now()-start;cam.cost.push(spent);if(cam.cost.length>30)cam.cost.shift()
+ const res={w:pw,h:ph,face:cam.faceRes,observed:!!(hit.face||hit.pose||hit.hand),
+  pose:pose?.worldLandmarks?.[0]?{world:pose.worldLandmarks[0],image:pose.landmarks[0]}:null,
+  hands:hands?(hands.worldLandmarks||[]).map((w,i)=>({world:w,image:hands.landmarks[i]})):[]}
+ if(cam.postResult)return cam.postResult(res,now)
+ camApply(res,now,meta)
+}
+function camApply(res,now,meta){
  try{
   const t=performance.now()
-  if(cam.faceRes)cam.ref=Body.faceRef(cam.faceRes.lm,pw,ph)
-  const res={w:pw,h:ph,face:cam.faceRes,keep:cam.seenAt.map(a=>now-a<250),ref:cam.ref,
-   pose:pose?.worldLandmarks?.[0]?{world:pose.worldLandmarks[0],image:pose.landmarks[0]}:null,
-   hands:hands?(hands.worldLandmarks||[]).map((w,i)=>({world:w,image:hands.landmarks[i]})):[]}
+  if(res.face)cam.ref=Body.faceRef(res.face.lm,res.w,res.h)
+  res.ref=cam.ref;res.keep=cam.seenAt.map(a=>a>0&&now-a<250)
   const raw=Body.solve(res,myBody)
   raw.fresh?.forEach((f,i)=>{if(f&&i<4)cam.seenAt[i]=now})
   myBody=Float32Array.from(bodySmooth(raw,now/1000));bodyAt=now;cam.t.solve=performance.now()-t;cam.solveOk++
+  cam.solveErr=''
   if(window.camProbe)camProbe(res,raw,myBody,now,meta)
  }catch(e){cam.solveErr=camErrText(e)}
- const spent=performance.now()-now;cam.cost.push(spent);if(cam.cost.length>30)cam.cost.shift()
  cam.frames++;if(now-cam.fpsAt>1000){cam.fps=cam.frames*1000/(now-cam.fpsAt);cam.frames=0;cam.fpsAt=now}
 }
 // Tuş / fare: hazır işaret seçilen kola uygulanır.

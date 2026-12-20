@@ -8,8 +8,7 @@
 html,body{margin:0;height:100%;background:#0f1f26;color:#ffe9c2;font:13px/1.3 Arial,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
 #app{display:flex;flex-direction:column;height:100vh;height:100dvh}
 .pane{position:relative;flex:1 1 50%;min-height:0;min-width:0;overflow:hidden}
-#camPane{background:#071015;display:flex;align-items:flex-start;justify-content:center;padding-top:38px}
-@media (orientation:landscape){#camPane{align-items:center;padding-top:0}}
+#camPane{background:#071015;display:flex;align-items:center;justify-content:center;padding:82px 0 27px}
 #charPane{background:#18313b;border-top:3px solid #e0ab6b}
 @media (orientation:landscape){#app{flex-direction:row}#charPane{border-top:0;border-left:3px solid #e0ab6b}}
 #stage{position:relative;max-width:100%;max-height:100%}
@@ -17,16 +16,18 @@ html,body{margin:0;height:100%;background:#0f1f26;color:#ffe9c2;font:13px/1.3 Ar
 #stage canvas{z-index:1}
 #stage.mirror video,#stage.mirror canvas{transform:scaleX(-1)}
 #charCanvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.bar{position:absolute;left:5px;right:5px;top:5px;display:flex;flex-wrap:wrap;gap:4px;z-index:3}
-.bar button{font:700 11px Arial;color:#3b2416;background:#ffd27a;border:0;border-radius:8px;padding:7px 7px;box-shadow:0 2px #9a6a35}
+.bar{position:absolute;left:5px;right:5px;top:5px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;z-index:3}
+.bar button{font:700 clamp(10px,2.8vw,12px) Arial;color:#3b2416;background:#ffd27a;border:0;border-radius:8px;min-height:33px;padding:2px;box-shadow:0 2px #9a6a35}
 .bar button.off{background:#d9d0c0}
 #alt{position:absolute;left:6px;right:6px;bottom:6px;z-index:3;display:flex;flex-direction:column;gap:4px}
 #durum{font:700 12px Arial;color:#ffe3a8;text-shadow:0 1px 2px #000}
-#tani{background:rgba(6,16,22,.62);border:1px solid #e0ab6b;border-radius:8px;padding:3px 6px;font:9.5px/1.28 Consolas,monospace;color:#e8f6ff;white-space:pre-wrap;max-height:38vh;overflow:auto;-webkit-user-select:text;user-select:text}
+#tani{background:rgba(6,16,22,.94);border:1px solid #e0ab6b;border-radius:8px;padding:6px 8px;font:11px/1.32 Consolas,monospace;color:#e8f6ff;white-space:pre-wrap;overflow-wrap:anywhere;max-height:min(34dvh,calc(50dvh - 120px));overflow:auto;-webkit-user-select:text;user-select:text}
+@media (orientation:landscape){#tani{max-height:calc(100dvh - 120px)}}
 #tani.kapali{display:none}
 #tani b{color:#ffd27a}
 .yesil{color:#8dff8a;font-weight:700}.sari{color:#ffd24a}.kirmizi{color:#fff;background:#c0261e;border-radius:3px;padding:0 3px;font-weight:700}
-#basla{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(8,18,24,.9);text-align:center;padding:20px}
+#basla{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#0e222b;text-align:center;padding:20px}
+#basla h1{font:700 15px Arial;letter-spacing:.12em;color:#8cdef0;margin:0 0 8px}
 #basla button{font:700 24px Arial;color:#3b2416;background:#ffd27a;border:0;border-radius:18px;padding:22px 30px;box-shadow:0 5px #9a6a35;min-width:250px}
 #basla p{margin:0;max-width:330px;font:14px/1.4 Arial;color:#ffe9c2}
 #ilerleme{position:absolute;left:8px;right:8px;top:84px;z-index:5;background:rgba(6,16,22,.85);border:1px solid #e0ab6b;border-radius:8px;padding:6px 8px}
@@ -40,7 +41,7 @@ html,body{margin:0;height:100%;background:#0f1f26;color:#ffe9c2;font:13px/1.3 Ar
 #etiket{position:absolute;left:8px;top:8px;z-index:3;font:700 11px Arial;letter-spacing:.1em;color:#ffe3a8;text-shadow:0 1px 2px #000}
 </style></head>
 <body>
-<div id="basla"><button onclick="kt.go()">📷 Kamerayı başlat</button>
+<div id="basla"><h1>MAYDAY! · TELSİZCİ</h1><button onclick="kt.go()">📷 Kamerayı başlat</button>
  <p>Kamera izni sorulunca <b>İzin ver</b>. Sonra modeller iner (ilk açılışta ~20 MB, birkaç saniye). Görüntü telefondan çıkmaz.</p></div>
 <div id="app">
  <div class="pane" id="camPane">
@@ -51,12 +52,12 @@ html,body{margin:0;height:100%;background:#0f1f26;color:#ffe9c2;font:13px/1.3 Ar
    <button id="bModel" onclick="kt.model()">Poz: hafif</button>
    <button id="bIslem" onclick="kt.delegate()">İşlemci: oto</button>
    <button id="bNokta" onclick="kt.dots()">Noktalar: açık</button>
-   <button id="bPanel" onclick="kt.panel()">Tanı: kapat</button>
+   <button id="bPanel" onclick="kt.panel()">Tanı: aç</button>
    <button id="bKopya" onclick="kt.copy()">Tanıyı kopyala</button>
    <button onclick="kt.help()">Nasıl?</button>
   </div>
   <div id="ilerleme" style="display:none"><div id="ilerlemeYazi">Yükleniyor…</div><div id="ilerlemeCubuk"><div id="ilerlemeDolu"></div></div></div>
-  <div id="alt"><div id="durum">Yükleniyor…</div><div id="tani">Tanı bekleniyor…</div></div>
+  <div id="alt"><div id="durum">Yükleniyor…</div><div id="tani" class="kapali">Tanı bekleniyor…</div></div>
   <div id="nasil" style="display:none"><h3>Nasıl denenir</h3><ol>
    <li>Telefonu karşına koy; başın, omuzların ve ellerin görünsün.</li>
    <li>Elini başına koy, sonra ağzına, sonra kulağına.</li>

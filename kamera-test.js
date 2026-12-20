@@ -15,7 +15,7 @@ cam.host=$('stage');cam.facing=params.get('kamera')==='arka'?'environment':'user
 cam.delegate={cpu:'CPU',gpu:'GPU'}[params.get('islemci')]||'auto'
 let showDots=true,actor=null,hands=null,drive=null,ready=false,started=false
 const lat=[],cost={pose:[],hand:[],face:[],solve:[]},push=(a,x,n=30)=>{a.push(x);if(a.length>n)a.shift()},avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0
-let pending=null,lastRes=null,capKind='',vfc=0,vfcAt=performance.now(),vfps=0
+let pending=null,lastRes=null,capKind='',vfc=0,vfcAt=performance.now(),vfps=0,lastDraw=0
 const diag={drawFps:0,draws:0,drawAt:performance.now(),glLost:false,glErr:'',driveErr:'',charErr:'',bodyRate:0,lastBody:null,lastBodyAt:0,startAt:0}
 window.ktDiag=diag
 // --- Karakter: world.js'teki telsizci stüdyosu ile aynı çizim. WebGL yoksa sayfa yine çalışır, panel kırmızı yazar. ---
@@ -31,7 +31,6 @@ const scene=new T.Scene(),view=new T.PerspectiveCamera(34,1,.05,20)
 scene.background=new T.Color(0x18313b)
 scene.add(new T.HemisphereLight(0xfff3e0,0x2d3d58,2.3))
 {const d=new T.DirectionalLight(0xffe6c4,2.1);d.position.set(-1.4,2.6,-3);scene.add(d)}
-{const m=new T.Mesh(new T.BoxGeometry(),new T.MeshStandardMaterial({color:0x23424c,roughness:.72}));m.scale.set(2.6,.04,1.2);m.position.set(0,.48,.25);scene.add(m)}
 const group=(p,x=0,y=0,z=0)=>{const m=new T.Group();p.add(m);m.position.set(x,y,z);return m}
 async function loadDrive(){
  const r=await fetch('world.js',{cache:'no-store'});if(!r.ok)throw Error('world.js inmedi (HTTP '+r.status+')')
@@ -46,11 +45,11 @@ function size(){
  const w=canvas.clientWidth,h=canvas.clientHeight
  if(w&&h&&renderer){
   if(canvas.width!==Math.round(w*renderer.getPixelRatio())||canvas.height!==Math.round(h*renderer.getPixelRatio()))renderer.setSize(w,h,false)
-  view.aspect=w/h;view.fov=2*Math.atan(Math.max(.98,1.12/view.aspect)/2.8)*180/Math.PI
-  view.position.set(0,1.27,-2.8);view.lookAt(0,1.27,0);view.updateProjectionMatrix()
+  view.aspect=w/h;view.fov=2*Math.atan(Math.max(1.16,1.41/view.aspect)/2.8)*180/Math.PI
+  view.position.set(0,1.12,-2.8);view.lookAt(0,1.12,0);view.updateProjectionMatrix()
  }
  // Kamera görüntüsü: kendi en-boy oranıyla bölmeye sığar.
- const v=cam.video,st=$('stage'),cp=$('camPane'),cs=getComputedStyle(cp),pw=cp.clientWidth,ph=cp.clientHeight-parseFloat(cs.paddingTop)
+ const v=cam.video,st=$('stage'),cp=$('camPane'),cs=getComputedStyle(cp),pw=cp.clientWidth,ph=cp.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)
  const ar=v?.videoWidth?v.videoWidth/v.videoHeight:4/3,sw=Math.max(1,Math.min(pw,ph*ar))
  st.style.width=sw+'px';st.style.height=sw/ar+'px'
 }
@@ -72,9 +71,12 @@ function drawDots(res){
 // bodycam her işlenen karede çağırır: aynı karenin karaktere çizildiği an ölçülür.
 window.camProbe=(res,raw,body,now,meta)=>{
  lastRes=res
- const cap=meta?.captureTime||null,pres=meta?.presentationTime||null
- capKind=cap?'çekim':pres?'kare geliş':'işlem başı'
- pending=cap||pres||now
+ const valid=t=>Number.isFinite(t)&&t>0&&t<=now
+ const cap=meta?.captureTime,pres=meta?.presentationTime
+ const kind=valid(cap)?'çekim':valid(pres)?'kare gelişi':'işlem başı'
+ if(kind!==capKind){lat.length=0;capKind=kind}
+ pending=res.observed===false?null:valid(cap)?cap:valid(pres)?pres:now
+ if(!res.observed)drawDots(res)
  for(const k in cost)push(cost[k],cam.t?.[k]||0)
 }
 function frame(){
@@ -85,7 +87,10 @@ function frame(){
  if(b){try{actor.root.scale.x=cam.on&&cam.facing!=='user'?1:-1;drive(actor,hands,b.v);diag.driveErr=''}catch(e){diag.driveErr='Karakter kemikleri sürülemedi: '+(e?.message||e)}}
  renderer.render(scene,view)
  diag.draws++;const n=performance.now();if(n-diag.drawAt>=1000){diag.drawFps=diag.draws*1000/(n-diag.drawAt);diag.draws=0;diag.drawAt=n}
- if(pending!=null){push(lat,performance.now()-pending);pending=null;drawDots(lastRes)}
+ if(pending!=null){
+  if(cam.on&&b&&!diag.driveErr&&!diag.glLost){push(lat,n-pending);lastDraw=n;drawDots(lastRes)}
+  pending=null
+ }
 }
 // --- Tanı paneli ---
 const SIMD=(()=>{try{return WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]))}catch{return false}})()
@@ -100,7 +105,8 @@ let lastText=''
 function report(){
  const v=myBody,tr=cam.video?.srcObject?.getVideoTracks?.()[0],st=tr?.getSettings?.()||{},now=performance.now()
  const a=Body.headAngles(v),deg=x=>(x>=0?'+':'')+Math.round(x)+'°'
- const det=avg(cost.pose)+avg(cost.hand)+avg(cost.face),moved=Number.isFinite(bodySmooth.lag),filt=moved?bodySmooth.lag:0,l=avg(lat)
+ const det=avg(cost.pose)+avg(cost.hand)+avg(cost.face),l=cam.on&&lat.length&&now-lastDraw<1500?avg(lat):null
+ const filt=l!==null&&Number.isFinite(bodySmooth.lag)?bodySmooth.lag:null
  // Body çıktısı değişiyor mu: son ölçümden bu yana vektördeki toplam değişim (saniyede).
  if(diag.lastBody){let d=0;for(let i=0;i<Body.SEEN;i++)d+=Math.abs(v[i]-diag.lastBody[i]);diag.bodyRate=d/Math.max(.05,(now-diag.lastBodyAt)/1000)}
  diag.lastBody=Float32Array.from(v);diag.lastBodyAt=now
@@ -112,20 +118,20 @@ function report(){
  else if(!started)add('1 Kamera: başlatılmadı (düğmeye dokun)')
  else if(cam.on)add(ok('✔ 1 Kamera açık')+' '+(st.width||cam.video?.videoWidth||'?')+'×'+(st.height||cam.video?.videoHeight||'?')+' @'+Math.round(st.frameRate||0)+' fps • gelen '+(cam.video&&!cam.video.requestVideoFrameCallback?'? (rVFC yok, yedek döngü)':vfps.toFixed(0)+'/sn')+' • işlenen '+cam.fps.toFixed(0)+'/sn • '+(cam.facing==='user'?'ön':'arka'))
  else add(cam.loading?'1 Kamera: izin bekleniyor…':warn('1 Kamera kapalı'))
- if(cam.notice)add(warn('! '+cam.notice))
+ if(cam.notice&&(!cam.error||!cam.notice.endsWith(cam.error)))add(warn('! '+cam.notice))
  // 2) Kütüphane + modeller
  if(started&&cam.gl)add('Grafik: '+cam.gl.webgl+' • '+esc(cam.gl.renderer.slice(0,70))+(cam.gl.soft?' '+warn('(yazılım)'):''))
  if(started&&['face','pose','hand'].every(k=>cam.det[k].state==='hata')){
   const e=['face','pose','hand'].map(k=>cam.det[k].err).join(' ')
   add(bad('✖ Hiçbir algılayıcı çalışmıyor: '+(/activeTexture|webgl|gl_context|kGpuService/i.test(e)?'MediaPipe bu tarayıcıda WebGL açamıyor (Chrome\'u güncelle; Ayarlar → Sistem → donanım hızlandırma açık olsun).':/indirilemedi|fetch|network/i.test(e)?'modeller inmedi (internet bağlantısı?).':e)))
  }
- if(started)add((cam.lib==='hazır'?ok('✔ 2 MediaPipe'):cam.lib==='hata'?bad('✖ 2 MediaPipe'):'2 MediaPipe: '+cam.lib)+' • WASM SIMD '+(SIMD?'var':'yok')+' • işlemci tercihi '+(cam.delegate==='auto'?'oto (GPU→CPU)':cam.delegate)+(cam.step?' • '+esc(cam.step):''))
+ if(started)add((cam.lib==='hazır'?ok('✔ 2 MediaPipe'):cam.lib==='hata'?bad('✖ 2 MediaPipe'):'2 MediaPipe: '+cam.lib)+' • WASM SIMD '+(SIMD?'var':'yok')+' • '+(cam.worker?'Web Worker':'ana iş parçacığı')+' • '+(cam.delegate==='auto'?'oto (GPU→CPU)':cam.delegate)+(cam.step?' • '+esc(cam.step):''))
  for(const k of ['face','pose','hand']){
   const d=cam.det[k];if(!started)break
   const stt=d.state==='çalışıyor'?ok('✔ '+DN[k]):d.state==='hata'?bad('✖ '+DN[k]):d.state==='yükleniyor'||d.state==='yeniden kuruluyor'?warn('… '+DN[k]):DN[k]
   let s=stt+' '+d.state+(d.delegate?' ['+d.delegate+']':'')
   if(d.state==='yükleniyor'&&!d.buf)s+=' indirme %'+Math.round(d.load*100)
-  if(d.state==='çalışıyor'||d.run)s+=' • son 1 sn: '+d.runHz.toFixed(0)+' kare, '+(d.hz>0?ok(d.hz.toFixed(0)+' sonuç'):'0 sonuç')+' • '+(cam.t[k]||0).toFixed(1)+' ms'
+  if(d.state==='çalışıyor'||d.run)s+=' • son 1 sn: '+d.runHz.toFixed(0)+' kare, '+(d.hz>0?ok(d.hz.toFixed(0)+' sonuç'):'0 sonuç')+' • '+(cam.t[k]?cam.t[k].toFixed(1)+' ms':'bu kare atlandı')
   if(d.errs)s+=' • '+bad('hata ×'+d.errs+': '+d.err)
   else if(d.state==='hata'&&d.err)s+=' • '+bad(d.err)
   if(d.fell)s+=' • '+warn(d.fell)
@@ -140,18 +146,24 @@ function report(){
  if(diag.driveErr)add(bad('✖ '+diag.driveErr))
  const moving=diag.bodyRate>.02
  add('<b>Karakter</b> çizim '+diag.drawFps.toFixed(0)+' fps • vücut çıktısı '+(cam.on?(moving?ok('değişiyor ('+diag.bodyRate.toFixed(2)+'/sn)'):warn('değişmiyor')):'—')+' • çözülen kare '+cam.solveOk)
- if(cam.on){
+ if(cam.on&&l!==null){
   add('<b>Algılama</b> '+det.toFixed(1)+' ms (poz '+avg(cost.pose).toFixed(1)+', el '+avg(cost.hand).toFixed(1)+', yüz '+avg(cost.face).toFixed(1)+', çözüm '+avg(cost.solve).toFixed(1)+')')
-  add('<b>Gecikme</b> ≈ '+Math.round(l+filt+16)+' ms toplam (kamera→karakter '+Math.round(l)+' ['+capKind+'], süzgeç '+(moved?Math.round(filt):'— hareket yok')+', ekran ~16)')
+  add('<b>Gecikme</b> '+capKind+' → çizim '+Math.round(l)+' ms • kol süzgeci '+(filt===null?'—':'≈ '+Math.round(filt)+' ms')+' • ekran süresi hariç')
  }
  add('<b>Sol el</b> '+side(v,0)+' • <b>Sağ el</b> '+side(v,1))
  add('<b>Baş</b> '+(v[Body.SEEN+4]?'yüz ':'omuz ')+'dönüş '+deg(a.yaw)+' • eğim '+deg(a.pitch)+' • yatma '+deg(a.roll)+' • göz '+Math.round(v[Body.BLINK]*100)+'/'+Math.round(v[Body.BLINK+1]*100)+'% kapalı • ağız '+Math.round(v[Body.JAW]*100)+'%')
  $('tani').innerHTML=rows.join('\n')
- lastText=plain.join('\n')
+ const problem=cam.error||cam.solveErr||diag.glErr||diag.charErr||diag.driveErr||Object.values(cam.det).some(d=>d.state==='hata')
+ $('durum').textContent=problem?($('tani').classList.contains('kapali')?'Takip hatası • Ayrıntılar için Tanı’yı aç':'Takip hatası'):
+  !cam.on?(cam.loading?'Kamera izni bekleniyor…':'Kamera kapalı'):cam.loading?'Kamera açık • Modeller hazırlanıyor':
+  !v.subarray(Body.SEEN).some(Boolean)?'Başın, kolların ve ellerin görünsün':l===null?'Kare bekleniyor…':
+  (cam.facing==='user'?'Ayna':'Arka kamera')+'  •  '+cam.fps.toFixed(0)+' kare/sn  •  '+capKind+' → çizim '+Math.round(l)+' ms'
+ $('durum').classList.toggle('kirmizi',!!problem)
+ lastText=plain.join('\n')+(cam.libErr?'\n'+cam.libErr:'')
  // İlerleme çubuğu
- const pb=$('ilerleme'),showBar=started&&cam.progress<1&&!cam.error
+ const pb=$('ilerleme'),showBar=started&&cam.loading&&cam.progress<1&&!cam.error
  pb.style.display=showBar?'':'none';$('ilerlemeDolu').style.width=Math.round(cam.progress*100)+'%';$('ilerlemeYazi').textContent=(cam.step||'Yükleniyor…')+' %'+Math.round(cam.progress*100)
- window.ktOlcum={on:cam.on,gpu:cam.gpu,model:cam.model,fps:cam.fps,vfps,det,pose:avg(cost.pose),hand:avg(cost.hand),face:avg(cost.face),solve:avg(cost.solve),lat:l,filt,total:l+filt+16,capKind,head:a,left:side(v,0),right:side(v,1),seen:[...v.subarray(Body.SEEN,Body.N)],drawFps:diag.drawFps,bodyRate:diag.bodyRate}
+ window.ktOlcum={on:cam.on,gpu:cam.gpu,model:cam.model,fps:cam.fps,vfps,det,pose:avg(cost.pose),hand:avg(cost.hand),face:avg(cost.face),solve:avg(cost.solve),lat:l,filt,total:l===null?null:l+(filt||0),capKind,head:a,left:side(v,0),right:side(v,1),seen:[...v.subarray(Body.SEEN,Body.N)],drawFps:diag.drawFps,bodyRate:diag.bodyRate}
 }
 function copyText(){
  const t='MAYDAY kamera tanısı '+new Date().toISOString()+'\n'+navigator.userAgent+'\nekran '+innerWidth+'×'+innerHeight+' dpr '+devicePixelRatio+'\n'+lastText
@@ -161,8 +173,8 @@ function copyText(){
  return t
 }
 // Kameranın kendi kare hızı (işlenmeyen kareler dahil).
-function countFrames(){const v=cam.video;if(!cam.on||!v?.requestVideoFrameCallback)return setTimeout(countFrames,300)
- v.requestVideoFrameCallback(()=>{vfc++;const n=performance.now();if(n-vfcAt>1000){vfps=vfc*1000/(n-vfcAt);vfc=0;vfcAt=n}countFrames()})}
+function countFrames(ep){const v=cam.video;if(ep!==cam.epoch||!cam.on||!v?.requestVideoFrameCallback)return
+ v.requestVideoFrameCallback(()=>{if(ep!==cam.epoch)return;vfc++;const n=performance.now();if(n-vfcAt>1000){vfps=vfc*1000/(n-vfcAt);vfc=0;vfcAt=n}countFrames(ep)})}
 function paint(){
  $('bAc').textContent=cam.on||cam.loading?'Durdur':'Kamerayı aç';$('bAc').classList.toggle('off',cam.on)
  $('bYon').textContent=cam.facing==='user'?'Ön kamera':'Arka kamera'
@@ -173,7 +185,12 @@ function paint(){
  $('basla').style.display=started?'none':''
  if(!showDots||!cam.on)g.clearRect(0,0,dotsCanvas.width,dotsCanvas.height)
 }
-async function restart(){if(cam.on||cam.loading)stopCam();started=true;diag.startAt=performance.now();paint();await toggleCam();countFrames();paint()}
+async function restart(){
+ if(cam.on||cam.loading)stopCam()
+ started=true;diag.startAt=vfcAt=performance.now();vfps=vfc=lastDraw=0
+ lat.length=0;pending=lastRes=null;for(const a of Object.values(cost))a.length=0
+ paint();await toggleCam();paint()
+}
 async function start(){
  try{
   ({drive}=await loadDrive().then(x=>{const {makeActor,makeHands}=x;let style=Look.CREW[1]
@@ -183,7 +200,8 @@ async function start(){
  }catch(e){diag.charErr='Karakter yüklenemedi: '+(e?.message||e);console.warn(e)}
  msg('Kamerayı başlat düğmesine dokun.');paint()
 }
-cam.onStatus=()=>{}
+let counted=-1
+cam.onStatus=()=>{if(cam.on&&counted!==cam.epoch){counted=cam.epoch;countFrames(counted)}}
 setInterval(report,250);requestAnimationFrame(frame);addEventListener('load',start)
 return {paint,copy:copyText,
  // Başlat düğmesi: dokunuşun içinde kamerayı ister (iOS / Android).
