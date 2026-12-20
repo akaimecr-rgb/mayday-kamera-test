@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MAYDAY! • Kamera testi</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0f1f26;color:#ffe9c2;font:13px/1.3 Arial,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+.pane{position:relative;flex:1 1 50%;min-height:0;min-width:0;overflow:hidden}
+#camPane{background:#071015;display:flex;align-items:flex-start;justify-content:center;padding-top:38px}
+@media (orientation:landscape){#camPane{align-items:center;padding-top:0}}
+#charPane{background:#18313b;border-top:3px solid #e0ab6b}
+@media (orientation:landscape){#app{flex-direction:row}#charPane{border-top:0;border-left:3px solid #e0ab6b}}
+#stage{position:relative;max-width:100%;max-height:100%}
+#stage video,#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#stage canvas{z-index:1}
+#stage.mirror video,#stage.mirror canvas{transform:scaleX(-1)}
+#charCanvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.bar{position:absolute;left:5px;right:5px;top:5px;display:flex;flex-wrap:wrap;gap:4px;z-index:3}
+.bar button{font:700 11px Arial;color:#3b2416;background:#ffd27a;border:0;border-radius:8px;padding:7px 7px;box-shadow:0 2px #9a6a35}
+.bar button.off{background:#d9d0c0}
+#alt{position:absolute;left:6px;right:6px;bottom:6px;z-index:3;display:flex;flex-direction:column;gap:4px}
+#durum{font:700 12px Arial;color:#ffe3a8;text-shadow:0 1px 2px #000}
+#olcum{background:rgba(6,16,22,.74);border:1px solid #e0ab6b;border-radius:8px;padding:4px 7px;font:10.5px/1.3 Consolas,monospace;color:#e8f6ff;white-space:pre-wrap}
+#olcum b{color:#ffd27a}
+#nasil{position:absolute;right:8px;top:44px;z-index:4;max-width:min(270px,80%);max-height:calc(100% - 52px);overflow:auto;background:#fff3d6;color:#3b2416;border-radius:10px;padding:9px 11px;box-shadow:0 3px 0 #9a6a35;font:13px/1.35 Arial}
+#nasil h3{margin:0 0 5px;font-size:14px}
+#nasil ol{margin:0;padding-left:18px}
+#nasil button{margin-top:6px;font:700 12px Arial;border:0;border-radius:6px;background:#3b2416;color:#ffe9c2;padding:5px 10px}
+#etiket{position:absolute;left:8px;top:8px;z-index:3;font:700 11px Arial;letter-spacing:.1em;color:#ffe3a8;text-shadow:0 1px 2px #000}
+</style></head>
+<body>
+<div id="app">
+ <div class="pane" id="camPane">
+  <div id="stage" class="mirror"><canvas id="iskelet"></canvas></div>
+  <div class="bar">
+   <button id="bAc" onclick="kt.toggle()">Kamera</button>
+   <button id="bYon" onclick="kt.flip()">Ön kamera</button>
+   <button id="bModel" onclick="kt.model()">Poz: hafif</button>
+   <button id="bNokta" onclick="kt.dots()">Noktalar: açık</button>
+   <button onclick="kt.help()">Nasıl?</button>
+  </div>
+  <div id="alt"><div id="durum">Yükleniyor…</div><div id="olcum">Ölçüm bekleniyor…</div></div>
+  <div id="nasil"><h3>Nasıl denenir</h3><ol>
+   <li>Telefonu karşına koy; başın, omuzların ve ellerin görünsün.</li>
+   <li>Elini başına koy, sonra ağzına, sonra kulağına.</li>
+   <li>Parmaklarınla 1, 2, 3, 4, 5 göster; yumruk yap.</li>
+   <li>Başını sağa-sola çevir, yukarı-aşağı bak, göz kırp.</li>
+   <li>Kollarını iki yana aç, yukarı kaldır, öne uzat.</li>
+  </ol><button onclick="kt.help()">Tamam</button></div>
+ </div>
+ <div class="pane" id="charPane">
+  <canvas id="charCanvas"></canvas>
+  <div id="etiket">TELSİZCİ • OYUNDAKİ TAKİP</div>
+ </div>
+</div>
+<script src="three.min.js"></script><script src="body.js"></script><script src="rig.js"></script><script src="look.js"></script><script src="bodycam.js"></script><script src="kamera-test.js"></script>
+</body></html>

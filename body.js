@@ -1,0 +1,292 @@
+// Telsizcinin 3B vücudu: kamera → MediaPipe (poz + iki el + yüz) → vücut vektörü → oyundaki karakter.
+// Görüntü hiçbir yere gönderilmez; ağa yalnız 161 baytlık vücut duruşu gider.
+// Vektör karakter uzayındadır: x karakterin sağı, y yukarı, z arkası (karakter -z yönüne bakar).
+const Body=(()=>{
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],sc=(a,k)=>[a[0]*k,a[1]*k,a[2]*k]
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],len=a=>Math.hypot(a[0],a[1],a[2])
+const norm=a=>{const l=len(a)||1;return [a[0]/l,a[1]/l,a[2]/l]}
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
+const orth=(a,b)=>norm(sub(a,sc(b,dot(a,b))))
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
+// Yerleşim: baş dörtlüsü, göz, çene, kaş, gövde, iki kol (üst kol, ön kol, parmak yönü, avuç enine), iki elin 20 noktası.
+const HEAD=0,BLINK=4,LOOK=6,JAW=8,BROW=9,TORSO=10,ARM=[12,24],HAND=[36,96],SEEN=156,N=161
+const lo=new Float32Array(N).fill(-1),hi=new Float32Array(N).fill(1)
+for(const i of [BLINK,BLINK+1,JAW])lo[i]=0
+for(const h of HAND)for(let i=h;i<h+60;i++){lo[i]=-2.6;hi[i]=2.6}
+for(let i=SEEN;i<N;i++)lo[i]=0
+// Elin kendi çerçevesi: başlangıç bilek, y orta parmak köküne, x serçeden işaret parmağına, z=x×y.
+// Sağ elde z avucun baktığı yöndür; sol elde tersi. Ölçü birimi: bilekten orta parmak köküne uzaklık.
+const ROOT=[[.3,.2,.08],[.33,.98,0],[.05,1,0],[-.2,.95,0],[-.42,.84,0]]
+const SEG=[[.32,.27,.22],[.45,.28,.22],[.5,.3,.23],[.46,.28,.22],[.36,.22,.2]]
+// mask: bit0 başparmak … bit4 serçe açık. Kapalı parmak avuca kıvrılır.
+function shape(mask,left=false){
+ const out=[]
+ // Başparmak: açıkken yana-yukarı, kapalıyken avucun önünden serçeye doğru kapanır.
+ out.push(...(mask&1?[[.3,.2,.08],[.55,.4,.12],[.75,.58,.14],[.92,.74,.15]]:[[.3,.2,.08],[.4,.45,.25],[.22,.6,.4],[0,.64,.44]]))
+ for(let f=1;f<5;f++){
+  const open=mask>>f&1
+  let p=ROOT[f].slice(),dir=[0,1,0],bend=open?[.06,.08,.06]:[1.45,1.6,1.2]
+  out.push(p.slice())
+  for(let j=0;j<3;j++){
+   // Kıvrılma: avuç yönüne (z) doğru döner.
+   const ax=[1,0,0],c=Math.cos(bend[j]),s=Math.sin(bend[j])
+   const k=cross(ax,dir),d=dot(ax,dir)
+   dir=norm([dir[0]*c+k[0]*s+ax[0]*d*(1-c),dir[1]*c+k[1]*s+ax[1]*d*(1-c),dir[2]*c+k[2]*s+ax[2]*d*(1-c)])
+   p=[p[0]+dir[0]*SEG[f][j],p[1]+dir[1]*SEG[f][j],p[2]+dir[2]*SEG[f][j]];out.push(p.slice())
+  }
+ }
+ // Sol el: aynı biçimin z'si ters (çerçeve tanımı gereği).
+ return left?out.map(p=>[p[0],p[1],-p[2]]):out
+}
+// Karakterin ölçüleri (kök uzayında). Kollar vücut modunda 1,3 kat uzar ki el başa yetişsin.
+// Baş saç ve kulaklıkla birlikte bir elipstir (ölçüldü: rig.js baş parçaları).
+const ARMK=1.5,AV={sh:[[-.246,1,0],[.246,1,0]],a:.281*ARMK,b:.272*ARMK,head:[0,1.39,-.02],hr:[.43,.42,.34],mid:[0,1,0],w:.492}
+const rotY=(p,a)=>[p[0]*Math.cos(a)+p[2]*Math.sin(a),p[1],-p[0]*Math.sin(a)+p[2]*Math.cos(a)]
+const rotZ=(p,a)=>[p[0]*Math.cos(a)-p[1]*Math.sin(a),p[0]*Math.sin(a)+p[1]*Math.cos(a),p[2]]
+// İki kemikli ters kinematik: omuzdan hedefe; dirsek "pole" yönüne bükülür. Gövde uzayında üst kol ve ön kol yönü döner.
+function reach(side,T,pole){
+ const A=AV.sh[side],D=sub(T,A),n=norm(D),d=clamp(len(D),Math.abs(AV.a-AV.b)+.01,AV.a+AV.b-.002)
+ const p=orth(len(orth(pole,n))>.05?pole:[0,0,1],n)
+ const ca=clamp((AV.a*AV.a+d*d-AV.b*AV.b)/(2*AV.a*d),-1,1),sa=Math.sqrt(1-ca*ca)
+ const u=norm([n[0]*ca+p[0]*sa,n[1]*ca+p[1]*sa,n[2]*ca+p[2]*sa]),E=[A[0]+u[0]*AV.a,A[1]+u[1]*AV.a,A[2]+u[2]*AV.a]
+ const end=[A[0]+n[0]*d,A[1]+n[1]*d,A[2]+n[2]*d]
+ return [u,norm(sub(end,E))]
+}
+// Başa göre konum: elips uzayında (1 = baş yüzeyi).
+const inHead=p=>[(p[0]-AV.head[0])/AV.hr[0],(p[1]-AV.head[1])/AV.hr[1],(p[2]-AV.head[2])/AV.hr[2]]
+const outHead=q=>[AV.head[0]+q[0]*AV.hr[0],AV.head[1]+q[1]*AV.hr[1],AV.head[2]+q[2]*AV.hr[2]]
+// Başın içine giren el yüzeye itilir (yüz önündeki işaret görünür kalsın).
+function clearHead(T){const q=inHead(T),l=len(q);return l<1.08?outHead(sc(q,1.08/(l||1))):T}
+// Kol başın tepesine yetişmezse el baş yüzeyinde omza doğru kayar: "elini başına koydu" yine okunur.
+function onReach(side,T){
+ const A=AV.sh[side],max=(AV.a+AV.b)*.98
+ if(len(sub(T,A))<=max||len(inHead(T))>1.6)return T
+ const a=inHead(T),b=norm(inHead(A))
+ for(let k=1;k<=20;k++){const P=outHead(sc(norm([a[0]+(b[0]-a[0])*k/20,a[1]+(b[1]-a[1])*k/20,a[2]+(b[2]-a[2])*k/20]),1.08));if(len(sub(P,A))<=max)return P}
+ return T
+}
+// Duruş kalıpları (fare ve bot telsizci): sağ el için hedef, dirsek yönü, parmak yönü ve avuç yönü. Sol el aynalanır.
+const FWD=[0,0,-1]
+const ARMS={
+ rest:{t:[.3,.58,-.36],e:[.4,0,.6],y:[.02,-.2,-.98],n:[-1,0,0]},
+ up:{t:[.6,1.95,-.06],e:[1,0,.3],y:[0,1,0],n:FWD},
+ side:{t:[1.05,1.08,-.06],e:[0,-1,.2],y:[1,0,0],n:FWD},
+ front:{t:[.18,1.12,-.78],e:[1,-.6,0],y:[0,0,-1],n:[-1,0,0]},
+ stop:{t:[.3,1.32,-.62],e:[1,-.8,0],y:[0,1,-.1],n:FWD},
+ show:{t:[.4,1.5,-.55],e:[1,-1,.3],y:[0,1,-.12],n:FWD},
+ head:{t:[.1,1.88,-.04],e:[1,.4,0],y:[-.85,.3,.2],n:[0,-1,0]},
+ down:{t:[.4,.38,-.4],e:[1,0,.3],y:[.05,-.9,-.4],n:[-1,0,0]}
+}
+function armPreset(v,side,name,mask){
+ const a=ARMS[name],m=side?1:-1,mir=p=>[p[0]*m,p[1],p[2]]
+ const [u,f]=reach(side,onReach(side,clearHead(mir(a.t))),mir(a.e)),y=norm(mir(a.y)),n=norm(mir(a.n))
+ // Sağ elde z=avuç, x=y×z; sol elde z=-avuç.
+ const z=side?n:sc(n,-1),x=orth(cross(y,z),y)
+ v.set([...u,...f,...y,...x],ARM[side]);v[SEEN+side]=1
+ // Vektörde bilek dışındaki 20 nokta tutulur (MediaPipe sırası: başparmak 1-4 … serçe 17-20).
+ const pts=shape(mask,!side);for(let i=0;i<20;i++)v.set(pts[i],HAND[side]+i*3)
+ v[SEEN+2+side]=1
+}
+function neutral(){
+ const v=new Float32Array(N);v[HEAD+3]=1
+ armPreset(v,0,'rest',30);armPreset(v,1,'rest',30)
+ v[SEEN]=v[SEEN+1]=v[SEEN+2]=v[SEEN+3]=0
+ return v
+}
+// Hazır işaretler (fare). Her biri bir kolu ve elini değiştirir.
+const SIGNS=[
+ ['Kol indir','rest',30],['Yukarı','up',2],['Aşağı','down',2],['Yana göster','side',2],['Öne göster','front',2],
+ ['Başa koy','head',31],['Başparmak','show',1],['Yumruk','show',0],['1','show',2],['2','show',6],['3','show',14],['4','show',30],['5','show',31],['Dur','stop',31]
+]
+function sign(v,side,i){const [,arm,mask]=SIGNS[i];armPreset(v,side,arm,mask)}
+// Kamera sonucu → vektör. res: {pose:{world,image}, hands:[{world,image}], face:{lm,bs}, w, h}
+// res.keep (isteğe bağlı): [sol kol, sağ kol, sol el, sağ el] kısa süre önce görüldüyse true; tek karelik kayıpta
+// kol dinlenmeye düşüp titremesin diye önceki duruş korunur. Gerçekten görülenler v.fresh'te döner.
+function solve(res,prev){
+ const v=prev?Float32Array.from(prev):neutral()
+ const seen=[0,0,0,0,0],fresh=[0,0,0,0,0],keep=res.keep||[]
+ const P=res.pose,a=p=>[-p.x,-p.y,p.z],pw=res.w||1,ph=res.h||1
+ const hands=(res.hands||[]).filter(h=>h.world?.length>=21&&h.image?.length>=21)
+ // Elleri kollara bağla: elin bilek görüntüsü hangi poz bileğine yakınsa (iki elde toplam uzaklık en az olan eşleşme).
+ const owner=[null,null]
+ if(P?.image?.length>=17){
+  const d=(h,i)=>Math.hypot(P.image[i].x-h.image[0].x,P.image[i].y-h.image[0].y)
+  if(hands.length>=2){const [h0,h1]=hands;if(d(h0,15)+d(h1,16)<=d(h0,16)+d(h1,15)){owner[0]=h0;owner[1]=h1}else{owner[0]=h1;owner[1]=h0}}
+  else if(hands.length)owner[d(hands[0],15)<=d(hands[0],16)?0:1]=hands[0]
+ }else{
+  // Poz yoksa (telefon yüze yakın: gövde kadrajda değil) yüzün ortası ayırır: görüntüde yüzün sağındaki el kişinin solu.
+  const F=res.face?.lm,mx=F?.length>=468?(F[234].x+F[454].x)/2:.5
+  for(const h of hands){const s=h.image[0].x>mx?0:1;owner[owner[s]?1-s:s]=h}
+ }
+ if(P&&P.world?.length>=17){
+  const W=P.world.map(a),vis=i=>(P.image?.[i]?.visibility??1)
+  // El modelinin bileği poz modelininkinden isabetli: görüntüdeki yeri omuz ölçeğiyle poz uzayına taşınır.
+  // Dirsek ya da bilek kadraj dışındayken (telefon yüze yakın) bile el görünüyorsa kol çözülür.
+  if(P.image?.length>=17){
+   const I=P.image,px=i=>[I[i].x*pw,I[i].y*ph],w11=P.world[11],w12=P.world[12]
+   const dpx=Math.hypot(px(11)[0]-px(12)[0],px(11)[1]-px(12)[1]),dw=Math.hypot(w11.x-w12.x,w11.y-w12.y)
+   if(dpx>8&&dw>.05){
+    const k=dw/dpx,cx=(px(11)[0]+px(12)[0])/2,cy=(px(11)[1]+px(12)[1])/2,wx=(w11.x+w12.x)/2,wy=(w11.y+w12.y)/2
+    for(const side of [0,1]){const h=owner[side];if(!h)continue
+     const wi=15+side,z=P.world[wi].z
+     W[wi]=a({x:wx+(h.image[0].x*pw-cx)*k,y:wy+(h.image[0].y*ph-cy)*k,z})}
+   }
+  }
+  const sv=sub(W[12],W[11])
+  v[TORSO]=clamp(Math.atan2(-sv[2],sv[0]),-.8,.8);v[TORSO+1]=clamp(Math.atan2(sv[1],Math.hypot(sv[0],sv[2])),-.6,.6)
+  // Elin yeri kullanıcının başına ve omuzlarına göre ölçülür, karakterin başına ve omuzlarına taşınır.
+  // Baş yakınındaki el başa göre (elini başına koyunca karakterin eli de başına gelir), uzaktaki el omuzlara göre.
+  const yaw=v[TORSO],roll=v[TORSO+1],toBody=p=>rotZ(rotY(p,-yaw),-roll),toRoot=d=>rotY(rotZ(d,roll),yaw)
+  const B=W.map(toBody),Su=sc([B[11][0]+B[12][0],B[11][1]+B[12][1],B[11][2]+B[12][2]],.5),wu=Math.max(.2,len(sub(B[12],B[11])))
+  const Hu=[(B[7][0]+B[8][0])/2,(B[7][1]+B[8][1])/2,(B[7][2]+B[8][2])/2-.02],ru=Math.max(.05,len(sub(B[8],B[7]))/2)
+  ;[[11,13,15],[12,14,16]].forEach(([s,e,w],side)=>{
+   if(vis(w)<.45&&!owner[side])return
+   const dh=sc(sub(B[w],Hu),1/ru),ds=sc(sub(B[w],Su),1/wu),near=clamp((2.6-len(dh))/1.2,0,1)
+   const Th=outHead(dh),Ts=[AV.mid[0]+ds[0]*AV.w,AV.mid[1]+ds[1]*AV.w,AV.mid[2]+ds[2]*AV.w]
+   const T=clearHead([Ts[0]+(Th[0]-Ts[0])*near,Ts[1]+(Th[1]-Ts[1])*near,Ts[2]+(Th[2]-Ts[2])*near])
+   // Dirsek görünmüyorsa doğal yön: aşağı ve dışarı.
+   const pole=vis(e)>=.5?norm(sub(B[e],B[s])):[side?.7:-.7,-.6,.25]
+   const [u,f]=reach(side,onReach(side,T),pole)
+   v.set(toRoot(u),ARM[side]);v.set(toRoot(f),ARM[side]+3);seen[side]=fresh[side]=1
+   // El görünmezse avuç ön kolun devamıdır.
+   const fr=toRoot(f);v.set(fr,ARM[side]+6);v.set(orth([v[ARM[side]+9],v[ARM[side]+10],v[ARM[side]+11]],fr),ARM[side]+9)
+  })
+  if(!res.face){
+   const mid=sc([W[7][0]+W[8][0],W[7][1]+W[8][1]+.07,W[7][2]+W[8][2]],.5),X=norm(sub(W[8],W[7]))
+   const Z=sc(orth(sub(W[0],mid),X),-1),Y=cross(Z,X);v.set(quat(X,Y,Z),HEAD)
+  }
+ }else if(res.face?.lm?.length>=468){
+  // Poz modeli kişiyi bulamadı ama yüz ve el var (yakın çekim): el yüze göre yerleştirilir.
+  // Ölçü yüz genişliği; omuzlar başın altında varsayılır (ortalama insan: omuz ortası 2,7, omuz genişliği 4,8 yarım baş).
+  const F=res.face.lm,cx=(F[234].x+F[454].x)/2*pw,cy=(F[234].y+F[454].y)/2*ph,ru=Math.max(4,Math.hypot((F[234].x-F[454].x)*pw,(F[234].y-F[454].y)*ph)/2)
+  for(const side of [0,1]){const h=owner[side];if(!h)continue
+   const dh=[-(h.image[0].x*pw-cx)/ru,-(h.image[0].y*ph-cy)/ru,-.4],ds=[dh[0]/4.8,(dh[1]+2.7)/4.8,dh[2]/4.8]
+   const near=clamp((2.6-len(dh))/1.2,0,1),Th=outHead(dh),Ts=[AV.mid[0]+ds[0]*AV.w,AV.mid[1]+ds[1]*AV.w,AV.mid[2]+ds[2]*AV.w]
+   const T=clearHead([Ts[0]+(Th[0]-Ts[0])*near,Ts[1]+(Th[1]-Ts[1])*near,Ts[2]+(Th[2]-Ts[2])*near])
+   const [u,f]=reach(side,onReach(side,T),[side?.7:-.7,-.6,.25])
+   v.set(u,ARM[side]);v.set(f,ARM[side]+3);seen[side]=fresh[side]=1
+  }
+ }
+ for(const side of [0,1]){
+  const h=owner[side];if(!h)continue
+  const W=h.world.map(a),w0=W[0],ym=sub(W[9],w0),y=norm(ym),x=orth(sub(W[5],W[17]),y),z=cross(x,y),k=1/(len(ym)||1)
+  v.set(y,ARM[side]+6);v.set(x,ARM[side]+9)
+  for(let i=1;i<=20;i++){const q=sub(W[i],w0);v.set([dot(q,x)*k,dot(q,y)*k,dot(q,z)*k],HAND[side]+(i-1)*3)}
+  seen[2+side]=fresh[2+side]=1
+ }
+ if(res.face?.lm?.length>=468){
+  const F=res.face.lm,f=i=>[-F[i].x*pw,-F[i].y*ph,F[i].z*pw]
+  // Göz köşelerinin ortası (dış+iç) tek noktadan daha az titrer.
+  // Baş duruşu: varsa MediaPipe'ın yüz dönüşüm matrisi (478 noktanın tamamına oturtulmuş kanonik yüz; dört noktadan
+  // daha az titremesi, ağız/kaş oynayınca kaymaması beklenir; gerçek yüzle henüz ölçülmedi). Yoksa eski dört nokta.
+  // Matris sütun düzenli 4×4, kamera uzayı
+  // (x görüntünün sağı, y yukarı, z kameraya). Karakter uzayı y ekseninde 180° döndürülmüş hâlidir: S·R·S, S=diag(-1,1,-1).
+  const M=res.face.m
+  if(M?.length>=11){
+   const c=i=>norm([M[i],M[i+1],M[i+2]]),S=p=>[-p[0],p[1],-p[2]]
+   const X=sc(S(c(0)),-1),Y0=S(c(4)),Z0=sc(S(c(8)),-1),Y=orth(Y0,X),Z=cross(X,Y)
+   v.set(quat(X,Y,dot(Z,Z0)<0?sc(Z,-1):Z),HEAD)
+  }else{
+   const eye=(o,i)=>sc([f(o)[0]+f(i)[0],f(o)[1]+f(i)[1],f(o)[2]+f(i)[2]],.5)
+   const X=norm(sub(eye(33,133),eye(263,362))),Y=orth(sub(f(10),f(152)),X),Z=cross(X,Y)
+   v.set(quat(X,Y,Z),HEAD)
+  }
+  seen[4]=fresh[4]=1
+  const b=res.face.bs||{},g=k=>b[k]||0
+  v[BLINK]=g('eyeBlinkLeft');v[BLINK+1]=g('eyeBlinkRight')
+  v[LOOK]=clamp((g('eyeLookInLeft')-g('eyeLookOutLeft')+g('eyeLookOutRight')-g('eyeLookInRight'))/2,-1,1)
+  v[LOOK+1]=clamp((g('eyeLookUpLeft')+g('eyeLookUpRight')-g('eyeLookDownLeft')-g('eyeLookDownRight'))/2,-1,1)
+  v[JAW]=g('jawOpen');v[BROW]=clamp(g('browInnerUp')-(g('browDownLeft')+g('browDownRight'))/2,-1,1)
+ }
+ // Görünmeyen kol dinlenme duruşuna döner (filtre yumuşatır); az önce görüldüyse bir an eski yerinde kalır.
+ const rest=neutral()
+ for(const side of [0,1]){
+  if(!seen[side]){if(keep[side]&&prev)seen[side]=prev[SEEN+side]>.5?1:0;else for(let i=0;i<12;i++)v[ARM[side]+i]=rest[ARM[side]+i]}
+  if(!seen[2+side]){if(keep[2+side]&&prev)seen[2+side]=prev[SEEN+2+side]>.5?1:0;else if(!fresh[side])for(let i=0;i<60;i++)v[HAND[side]+i]=rest[HAND[side]+i]}
+ }
+ for(let i=0;i<5;i++)v[SEEN+i]=seen[i]
+ v.fresh=fresh
+ return v
+}
+// Elin açık parmakları (vektörden): bit0 başparmak … bit4 serçe. Ölçü bilekten orta parmak köküne.
+function fingers(v,side){
+ const H=HAND[side],p=i=>i?[v[H+(i-1)*3],v[H+(i-1)*3+1],v[H+(i-1)*3+2]]:[0,0,0],d=(i,j)=>len(sub(p(i),p(j)))
+ let mask=0
+ for(let f=1;f<5;f++){const m=f*4+1,path=d(m,m+1)+d(m+1,m+2)+d(m+2,m+3)||1;if(d(m,m+3)/path>.8&&d(0,m+3)>d(0,m+1)*1.12)mask|=1<<f}
+ if(d(4,17)>d(2,17)*1.05&&d(4,5)>.42)mask|=1
+ let n=0;for(let f=0;f<5;f++)n+=mask>>f&1
+ return {mask,n}
+}
+// Karakterin bileği (kök uzayında).
+function wrist(v,side){const o=ARM[side],A=AV.sh[side];return [0,1,2].map(k=>A[k]+v[o+k]*AV.a+v[o+3+k]*AV.b)}
+// Elin yeri, okunur adla: başta, kulakta, ağızda, yüzde, yukarıda, yanda, önde, göğüste, aşağıda.
+function where(v,side){
+ const p=wrist(v,side),q=inHead(p),l=len(q)
+ if(l<1.45){
+  if(q[1]>.5)return 'başta'
+  if(Math.abs(q[0])>.7&&q[1]>-.6)return 'kulakta'
+  if(q[1]<-.2&&q[2]<0)return 'ağızda'
+  return 'yüzde'
+ }
+ if(p[1]>AV.head[1]+.35)return 'yukarıda'
+ if(Math.abs(p[0])>.72)return 'yanda'
+ if(p[2]<-.55)return 'önde'
+ if(p[1]<.72)return 'aşağıda'
+ return 'göğüste'
+}
+// Başın dönüşü (derece): yaw + karakterin sağına, pitch + yukarı, roll + sağ omza yatık.
+function headAngles(v){
+ const [x,y,z,w]=[v[HEAD],v[HEAD+1],v[HEAD+2],v[HEAD+3]]
+ const rot=p=>{const t=sc(cross([x,y,z],p),2);const c=cross([x,y,z],t);return [p[0]+w*t[0]+c[0],p[1]+w*t[1]+c[1],p[2]+w*t[2]+c[2]]}
+ const f=rot([0,0,-1]),u=rot([0,1,0]),D=180/Math.PI
+ const rt=norm(cross(f,[0,1,0]))
+ return {yaw:Math.atan2(f[0],-f[2])*D,pitch:Math.asin(clamp(f[1],-1,1))*D,roll:Math.asin(clamp(dot(u,rt),-1,1))*D}
+}
+// Dönme matrisi sütunları (X,Y,Z) → dörtlü [x,y,z,w].
+function quat(X,Y,Z){
+ const m00=X[0],m10=X[1],m20=X[2],m01=Y[0],m11=Y[1],m21=Y[2],m02=Z[0],m12=Z[1],m22=Z[2],t=m00+m11+m22
+ let q
+ if(t>0){const s=.5/Math.sqrt(t+1);q=[(m21-m12)*s,(m02-m20)*s,(m10-m01)*s,.25/s]}
+ else if(m00>m11&&m00>m22){const s=2*Math.sqrt(1+m00-m11-m22);q=[.25*s,(m01+m10)/s,(m02+m20)/s,(m21-m12)/s]}
+ else if(m11>m22){const s=2*Math.sqrt(1+m11-m00-m22);q=[(m01+m10)/s,.25*s,(m12+m21)/s,(m02-m20)/s]}
+ else{const s=2*Math.sqrt(1+m22-m00-m11);q=[(m02+m20)/s,(m12+m21)/s,.25*s,(m10-m01)/s]}
+ const l=Math.hypot(...q)||1;return q.map(x=>x/l)
+}
+// Titremeyi alır, hızlı harekette gecikme bırakmaz (One Euro süzgeci).
+// 0.40: beta .9 → 3 (ölçüm: yavaş harekette gecikme 43 → ~20 ms, durağan titreme %47 → %55; body-test.cjs).
+// f.lag: kol oynarken süzgecin gecikmesi (ms; hızla ağırlıklı), test sayfası gösterir. Hareket görülmeden NaN.
+function filter(minCut=2.4,beta=3){
+ let x=null,dx=null,t0=0
+ const alpha=(c,dt)=>1/(1+1/(2*Math.PI*c*dt))
+ const f=(v,t)=>{
+  if(!x||t-t0>.5){x=Float32Array.from(v);dx=new Float32Array(N);t0=t;return x}
+  const dt=Math.max(.008,t-t0);t0=t
+  // Dörtlünün işareti çevrilirse aynı dönüş: en kısa yoldan git.
+  if(v[0]*x[0]+v[1]*x[1]+v[2]*x[2]+v[3]*x[3]<0)for(let i=0;i<4;i++)v[i]=-v[i]
+  const ad=alpha(1,dt)
+  for(let i=0;i<N;i++){
+   if(i>=SEEN){x[i]=v[i];continue}
+   const d=(v[i]-x[i])/dt;dx[i]+=ad*(d-dx[i])
+   const c=minCut+beta*Math.abs(dx[i]);x[i]+=alpha(c,dt)*(v[i]-x[i])
+   if(i>=ARM[0]&&i<ARM[1]+6&&(i<ARM[0]+6||i>=ARM[1])){const m=Math.abs(dx[i])+.05;lag+=m*1000/(2*Math.PI*c);wsum+=m}
+  }
+  // Yalnız kol oynarken güncellenir; dururken süzgecin gecikmesi görünmez (titreme bastırılır).
+  if(wsum>2)f.lag=lag/wsum;lag=wsum=0
+  return x
+ }
+ let lag=0,wsum=0;f.lag=NaN
+ return f
+}
+function pack(v){let s='';for(let i=0;i<N;i++)s+=String.fromCharCode(Math.round(clamp((v[i]-lo[i])/(hi[i]-lo[i]),0,1)*255));return typeof btoa!=='undefined'?btoa(s):Buffer.from(s,'latin1').toString('base64')}
+function unpack(b){
+ try{const s=typeof atob!=='undefined'?atob(b):Buffer.from(b,'base64').toString('latin1');if(s.length!==N)return null
+  const v=new Float32Array(N);for(let i=0;i<N;i++)v[i]=lo[i]+s.charCodeAt(i)/255*(hi[i]-lo[i]);return v}catch{return null}
+}
+// Kol kalkık mı? (bilek omuz-göğüs hizasının üstünde) Bot teknisyen bunu "anlatıyor" diye görür.
+function busy(v){
+ for(const side of [0,1]){if(!v[SEEN+side]&&!v[SEEN+2+side])continue;const o=ARM[side];if(v[o+1]*.28+v[o+4]*.27>-.22)return true}
+ return false
+}
+return {fingers,wrist,where,headAngles,AV,ARMK,reach,N,HEAD,BLINK,LOOK,JAW,BROW,TORSO,ARM,HAND,SEEN,SIGNS,shape,neutral,sign,armPreset,solve,quat,filter,pack,unpack,busy,norm,cross,dot}
+})()
+if(typeof module!=='undefined')module.exports=Body
