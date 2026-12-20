@@ -115,7 +115,8 @@ function solve(res,prev){
   else if(hands.length)owner[d(hands[0],15)<=d(hands[0],16)?0:1]=hands[0]
  }else{
   // Poz yoksa (telefon yüze yakın: gövde kadrajda değil) yüzün ortası ayırır: görüntüde yüzün sağındaki el kişinin solu.
-  const F=res.face?.lm,mx=F?.length>=468?(F[234].x+F[454].x)/2:.5
+  // 0.41: yüz de yoksa son görülen yüzün yeri (res.ref), o da yoksa görüntünün ortası.
+  const F=res.face?.lm,mx=F?.length>=468?(F[234].x+F[454].x)/2:res.ref?res.ref.x:.5
   for(const h of hands){const s=h.image[0].x>mx?0:1;owner[owner[s]?1-s:s]=h}
  }
  if(P&&P.world?.length>=17){
@@ -155,10 +156,16 @@ function solve(res,prev){
    const mid=sc([W[7][0]+W[8][0],W[7][1]+W[8][1]+.07,W[7][2]+W[8][2]],.5),X=norm(sub(W[8],W[7]))
    const Z=sc(orth(sub(W[0],mid),X),-1),Y=cross(Z,X);v.set(quat(X,Y,Z),HEAD)
   }
- }else if(res.face?.lm?.length>=468){
+ }else if(res.face?.lm?.length>=468||hands.length){
   // Poz modeli kişiyi bulamadı ama yüz ve el var (yakın çekim): el yüze göre yerleştirilir.
   // Ölçü yüz genişliği; omuzlar başın altında varsayılır (ortalama insan: omuz ortası 2,7, omuz genişliği 4,8 yarım baş).
-  const F=res.face.lm,cx=(F[234].x+F[454].x)/2*pw,cy=(F[234].y+F[454].y)/2*ph,ru=Math.max(4,Math.hypot((F[234].x-F[454].x)*pw,(F[234].y-F[454].y)*ph)/2)
+  // 0.41: yüz de yoksa (yalnız el) son görülen yüzün yeri ve ölçüsü (res.ref: x,y görüntü oranı, ru piksel);
+  // o da yoksa yüz görüntünün üst ortasında, yarım yüz genişliği ≈ bilek→orta parmak kökü × 0,8 varsayılır.
+  const F=res.face?.lm?.length>=468?res.face.lm:null
+  let cx,cy,ru
+  if(F){cx=(F[234].x+F[454].x)/2*pw;cy=(F[234].y+F[454].y)/2*ph;ru=Math.max(4,Math.hypot((F[234].x-F[454].x)*pw,(F[234].y-F[454].y)*ph)/2)}
+  else if(res.ref){cx=res.ref.x*pw;cy=res.ref.y*ph;ru=Math.max(4,res.ref.ru)}
+  else{const h=hands[0].image;cx=.5*pw;cy=.32*ph;ru=Math.max(4,Math.hypot((h[9].x-h[0].x)*pw,(h[9].y-h[0].y)*ph)*.8)}
   for(const side of [0,1]){const h=owner[side];if(!h)continue
    const dh=[-(h.image[0].x*pw-cx)/ru,-(h.image[0].y*ph-cy)/ru,-.4],ds=[dh[0]/4.8,(dh[1]+2.7)/4.8,dh[2]/4.8]
    const near=clamp((2.6-len(dh))/1.2,0,1),Th=outHead(dh),Ts=[AV.mid[0]+ds[0]*AV.w,AV.mid[1]+ds[1]*AV.w,AV.mid[2]+ds[2]*AV.w]
@@ -208,6 +215,8 @@ function solve(res,prev){
  v.fresh=fresh
  return v
 }
+// Yüzün görüntüdeki yeri ve ölçüsü (yalnız el göründüğü karelerde res.ref olarak geri verilir).
+function faceRef(lm,w=1,h=1){if(!(lm?.length>=468))return null;return {x:(lm[234].x+lm[454].x)/2,y:(lm[234].y+lm[454].y)/2,ru:Math.hypot((lm[234].x-lm[454].x)*w,(lm[234].y-lm[454].y)*h)/2}}
 // Elin açık parmakları (vektörden): bit0 başparmak … bit4 serçe. Ölçü bilekten orta parmak köküne.
 function fingers(v,side){
  const H=HAND[side],p=i=>i?[v[H+(i-1)*3],v[H+(i-1)*3+1],v[H+(i-1)*3+2]]:[0,0,0],d=(i,j)=>len(sub(p(i),p(j)))
@@ -287,6 +296,6 @@ function busy(v){
  for(const side of [0,1]){if(!v[SEEN+side]&&!v[SEEN+2+side])continue;const o=ARM[side];if(v[o+1]*.28+v[o+4]*.27>-.22)return true}
  return false
 }
-return {fingers,wrist,where,headAngles,AV,ARMK,reach,N,HEAD,BLINK,LOOK,JAW,BROW,TORSO,ARM,HAND,SEEN,SIGNS,shape,neutral,sign,armPreset,solve,quat,filter,pack,unpack,busy,norm,cross,dot}
+return {faceRef,fingers,wrist,where,headAngles,AV,ARMK,reach,N,HEAD,BLINK,LOOK,JAW,BROW,TORSO,ARM,HAND,SEEN,SIGNS,shape,neutral,sign,armPreset,solve,quat,filter,pack,unpack,busy,norm,cross,dot}
 })()
 if(typeof module!=='undefined')module.exports=Body
