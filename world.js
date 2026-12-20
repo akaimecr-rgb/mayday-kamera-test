@@ -27,22 +27,85 @@ const fingerPts=[...Array(21)].map(()=>new V())
 function drive(a,hands,v,L=.139){
  const rig=a.rig,body=rig.body
  body.scale.setScalar(1);body.position.y=.61541
+ rig.scarf.rotation.set(0,0,0);rig.pack.rotation.set(-.094,0,0)
  _be.set(0,v[Body.TORSO],v[Body.TORSO+1],'YXZ');body.quaternion.setFromEuler(_be)
  const qbi=body.quaternion.clone().invert()
  for(const side of [0,1]){
   const k=side?'R':'L',o=Body.ARM[side],sh=rig['shoulder.'+k],el=rig['elbow.'+k],paw=rig['paw.'+k]
+  sh.position.fromArray(Body.shoulder(v,side))
   _bv.set(v[o],v[o+1],v[o+2]).normalize().applyQuaternion(qbi);sh.quaternion.setFromUnitVectors(DOWN,_bv)
   _bq.copy(body.quaternion).multiply(sh.quaternion).invert()
   _bv.set(v[o+3],v[o+4],v[o+5]).normalize().applyQuaternion(_bq);el.quaternion.setFromUnitVectors(DOWN,_bv)
   sh.scale.setScalar(Body.ARMK*Body.armScale(v,side));paw.quaternion.identity();paw.children.forEach(m=>{if(m.isMesh)m.visible=false})
  }
  _bq.set(v[0],v[1],v[2],v[3]).normalize();rig.head.quaternion.copy(qbi).multiply(_bq)
+ rig.head.position.z=-.024+.115*(v[Body.NECK]||0)
  for(const j of [0,1]){
-  rig['Lid.'+j].scale.y=Math.max(.07,1-v[Body.BLINK+j]*1.05);rig['Lid.'+j].rotation.set(0,j?.15:-.15,0)
-  rig['Pupil.'+j].position.set(v[Body.LOOK]*.034,v[Body.LOOK+1]*.026,-.001)
-  const brow=rig[j?'Brow.R':'Brow.L'];brow.position.y=.109+v[Body.BROW]*.032;brow.rotation.z=(j?1:-1)*(.05-.3*v[Body.BROW])
+  const side=j?1:-1,gx=v[Body.LOOK],gy=v[Body.LOOK+1]
+  const lid=rig['Lid.'+j]
+  lid.scale.y=Math.max(.045,1-v[Body.BLINK+j]*1.12)
+  lid.rotation.set(.18*gy,side*.15,0)
+  // Göz akı ile üst kapağı ayrı döndür. Parıltı kapağın içinden çıkmasın.
+  const up=Math.max(0,gy)
+  for(const m of lid.children)if(m.isMesh&&m.material!==a.materials['Göz']){
+   m.rotation.x=.36*up;m.position.z=-.008*up
+  }
+  const pupil=rig['Pupil.'+j]
+  pupil.position.set(.038*gx,.018*gy-.006*up,-.002+.006*side*gx+.005*up)
+  pupil.scale.y=1-.17*up
+  const brow=rig[j?'Brow.R':'Brow.L'],value=v[Body.BROW]+side*(v[Body.BROW_DIFF]||0)
+  brow.position.y=.109+value*.038;brow.rotation.z=side*(.05-.32*value)
  }
- rig.Mouth.scale.set(1+.32*v[Body.JAW],.26+v[Body.JAW]*1.8,1)
+ // Aynı geometri diğer oyuncular ve menü ile ortak. Yalnız sürülen
+ // karakterin ağız ve yanak yüzeylerini kopyala, her seferinde asıldan bük.
+ const mouth=rig.Mouth,jaw=v[Body.JAW],round=v[Body.ROUND]||0,shift=v[Body.SHIFT]||0
+ const left=v[Body.SMILE]||0,right=v[Body.SMILE+1]||0,smile=(left+right)*.5,puff=v[Body.PUFF]||0
+ if(!a.faceParts){
+  a.faceParts=[]
+  for(const mesh of [...mouth.children,...rig.head.children]){
+   if(!mesh.isMesh)continue
+   const lip=mesh.parent===mouth
+   if(!lip&&!['Ten • Kayısı','Allık','Çil'].some(k=>a.materials[k]===mesh.material))continue
+   const original=mesh.geometry,copy=original.clone()
+   original.computeBoundingBox()
+   // Kabinde batchRigid sabit noktaları bir kez kopyalar. O katmandaki
+   // parçayı sıfır ölçekle gizle ve aynı kemikte canlı yüzeyi çiz.
+   let liveMesh=null
+   if(mesh.layers.isEnabled(1)){
+    liveMesh=new T.Mesh(copy,mesh.material);mesh.parent.add(liveMesh)
+   }
+   a.faceParts.push({mesh,liveMesh,original,copy,lip,oval:original.boundingBox.max.x<.05})
+  }
+ }
+ const width=(1.28+.32*jaw+1.12*smile+.75*(v[Body.STRETCH]||0))*(1-.38*round)+.56*jaw*round
+ const height=.20+1.72*jaw+.36*jaw*(1-jaw)+.35*smile+.51*round-.72*jaw*round
+ mouth.scale.set(width,height,1)
+ mouth.position.set(.052*shift,-.127-.026*jaw-.009*smile-.005*round,-.294-.019*round)
+ for(const part of a.faceParts){
+  const {mesh,liveMesh,original,copy,lip,oval}=part
+  const active=mesh.visible&&(lip||puff>.01)
+  if(liveMesh){
+   mesh.scale.setScalar(active?0:1)
+   liveMesh.visible=active
+  }else mesh.geometry=active?copy:original
+  if(!active)continue
+  const key=lip?[width,height,left,right,shift].join():puff
+  if(key===part.key)continue
+  part.key=key
+  const src=original.attributes.position,dst=copy.attributes.position
+  for(let i=0;i<src.count;i++){
+   const x=src.getX(i),y=src.getY(i),z=src.getZ(i)
+   if(lip){
+    const u=x/(oval?.042:.105),curve=(x<0?left:right)*u*u
+    const dx=x*(oval?1:.52)
+    dst.setXYZ(i,dx,y+(.040*curve-.009*smile)/height,z+1.15*((dx*width+.052*shift)**2-x*x))
+   }else{
+    const weight=puff*Math.exp(-(((Math.abs(x)-.20)/.098)**2+((y+.104)/.068)**2+((z+.204)/.14)**2))
+    dst.setXYZ(i,x+.042*weight*Math.sign(x),y-.009*weight,z-.043*weight)
+   }
+  }
+  dst.needsUpdate=true
+ }
  a.root.updateMatrixWorld(true)
  for(const side of [0,1]){
   const h=hands[side],o=Body.ARM[side],H=Body.HAND[side]

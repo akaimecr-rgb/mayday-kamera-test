@@ -1,5 +1,5 @@
 // Telsizcinin kamerası: baş, gözler, kollar, eller ve parmaklar MediaPipe ile okunur (yalnız telsizcinin cihazında).
-// Kamera yoksa tuş ve fareyle hazır işaretler (desk.js). Görüntü gönderilmez; ağa 216 karakterlik vücut duruşu gider.
+// Kamera yoksa tuş ve fareyle hazır işaretler (desk.js). Ağa yalnız duruş gider.
 // facing: 'user' ön / 'environment' arka kamera; host: görüntünün konacağı yer; model: poz modeli 'lite' veya 'full'.
 // t: son karede model başına süre (ms); meta: kameranın kare bilgisi (çekim anı) — kamera-test.html ölçer.
 // 0.41 (telefonda karakter kıpırdamıyordu): üç algılayıcı ayrı ayrı denenir; biri hata atarsa diğerleri çalışır.
@@ -320,10 +320,15 @@ function camApply(res,now,meta){
  try{
   const t=performance.now()
   if(res.face)cam.ref=Body.faceRef(res.face.lm,res.w,res.h)
-  res.ref=cam.ref;res.keep=cam.seenAt.map(a=>a>0&&now-a<250)
+  // Yalnız yüz görünürken kayıp kolları dinlenmeye indirme. Poz sürüyorsa
+  // 07'deki kısa el kaybı kuralı geçerli, eski parmak sayısı takılı kalmasın.
+  res.ref=cam.ref;res.keep=cam.seenAt.map(a=>a>0&&(!res.pose||now-a<250))
   const raw=Body.solve(res,myBody)
   raw.fresh?.forEach((f,i)=>{if(f&&i<4)cam.seenAt[i]=now})
-  myBody=Float32Array.from(bodySmooth(raw,now/1000));bodyAt=now;cam.t.solve=performance.now()-t;cam.solveOk++
+  if(!raw.lost){
+   myBody=Float32Array.from(bodySmooth(raw,now/1000));bodyAt=now;cam.solveOk++
+  }else bodySmooth.lag=NaN
+  cam.t.solve=performance.now()-t
   cam.solveErr=''
   if(window.camProbe)camProbe(res,raw,myBody,now,meta)
  }catch(e){cam.solveErr=camErrText(e)}
@@ -358,7 +363,7 @@ function bodyView(){
  // Uzak vücut: paketler arası boşluğu yumuşak doldur (≈45 ms).
  const k=r===1&&cam.on?1:1-Math.exp(-dt/.045)
  if(target[0]*shownBody[0]+target[1]*shownBody[1]+target[2]*shownBody[2]+target[3]*shownBody[3]<0)for(let i=0;i<4;i++)shownBody[i]=-shownBody[i]
- for(let i=0;i<Body.N;i++)shownBody[i]+=(target[i]-shownBody[i])*(i>=Body.SEEN?1:k)
+ for(let i=0;i<Body.N;i++)shownBody[i]+=(target[i]-shownBody[i])*(i>=Body.SEEN&&i<Body.BASE?1:k)
  return {v:shownBody,mirror:r===1}
 }
 function takeBody(b){if(typeof b==='string'&&b){const v=Body.unpack(b);if(v){remoteBody=v;remoteAt=performance.now()}}}

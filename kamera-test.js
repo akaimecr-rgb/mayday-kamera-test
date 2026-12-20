@@ -13,7 +13,7 @@ const T=THREE,$=id=>document.getElementById(id)
 const params=new URLSearchParams(location.search)
 cam.host=$('stage');cam.facing=params.get('kamera')==='arka'?'environment':'user';cam.model=params.get('poz')==='tam'?'full':'lite'
 cam.delegate={cpu:'CPU',gpu:'GPU'}[params.get('islemci')]||'auto'
-let showDots=true,actor=null,hands=null,drive=null,ready=false,started=false
+let showDots=true,actor=null,hands=null,drive=null,ready=false,started=false,closeUp=false
 const lat=[],cost={pose:[],hand:[],face:[],solve:[]},push=(a,x,n=30)=>{a.push(x);if(a.length>n)a.shift()},avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0
 let pending=null,lastRes=null,capKind='',vfc=0,vfcAt=performance.now(),vfps=0,lastDraw=0
 const diag={drawFps:0,draws:0,drawAt:performance.now(),glLost:false,glErr:'',driveErr:'',charErr:'',bodyRate:0,lastBody:null,lastBodyAt:0,startAt:0}
@@ -45,8 +45,10 @@ function size(){
  const w=canvas.clientWidth,h=canvas.clientHeight
  if(w&&h&&renderer){
   if(canvas.width!==Math.round(w*renderer.getPixelRatio())||canvas.height!==Math.round(h*renderer.getPixelRatio()))renderer.setSize(w,h,false)
-  view.aspect=w/h;view.fov=2*Math.atan(Math.max(1.16,1.41/view.aspect)/2.8)*180/Math.PI
-  view.position.set(0,1.12,-2.8);view.lookAt(0,1.12,0);view.updateProjectionMatrix()
+  view.aspect=w/h
+  const y=closeUp?1.33:1.12,extent=closeUp?Math.max(.54,.59/view.aspect):Math.max(1.16,1.41/view.aspect)
+  view.fov=2*Math.atan(extent/2.8)*180/Math.PI
+  view.position.set(0,y,-2.8);view.lookAt(0,y,0);view.updateProjectionMatrix()
  }
  // Kamera görüntüsü: kendi en-boy oranıyla bölmeye sığar.
  const v=cam.video,st=$('stage'),cp=$('camPane'),cs=getComputedStyle(cp),pw=cp.clientWidth,ph=cp.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)
@@ -108,7 +110,7 @@ function report(){
  const det=avg(cost.pose)+avg(cost.hand)+avg(cost.face),l=cam.on&&lat.length&&now-lastDraw<1500?avg(lat):null
  const filt=l!==null&&Number.isFinite(bodySmooth.lag)?bodySmooth.lag:null
  // Body çıktısı değişiyor mu: son ölçümden bu yana vektördeki toplam değişim (saniyede).
- if(diag.lastBody){let d=0;for(let i=0;i<Body.SEEN;i++)d+=Math.abs(v[i]-diag.lastBody[i]);diag.bodyRate=d/Math.max(.05,(now-diag.lastBodyAt)/1000)}
+ if(diag.lastBody){let d=0;for(let i=0;i<Body.N;i++)if(i<Body.SEEN||i>=Body.BASE)d+=Math.abs(v[i]-diag.lastBody[i]);diag.bodyRate=d/Math.max(.05,(now-diag.lastBodyAt)/1000)}
  diag.lastBody=Float32Array.from(v);diag.lastBodyAt=now
  const ok=t=>'<span class="yesil">'+t+'</span>',bad=t=>'<span class="kirmizi">'+esc(t)+'</span>',warn=t=>'<span class="sari">'+esc(t)+'</span>'
  const rows=[],plain=[]
@@ -145,25 +147,29 @@ function report(){
  if(diag.charErr)add(bad('✖ '+diag.charErr))
  if(diag.driveErr)add(bad('✖ '+diag.driveErr))
  const moving=diag.bodyRate>.02
- add('<b>Karakter</b> çizim '+diag.drawFps.toFixed(0)+' fps • vücut çıktısı '+(cam.on?(moving?ok('değişiyor ('+diag.bodyRate.toFixed(2)+'/sn)'):warn('değişmiyor')):'—')+' • çözülen kare '+cam.solveOk)
+ add('<b>Karakter</b> çizim '+diag.drawFps.toFixed(0)+' fps • vücut çıktısı '+(cam.on?(moving?ok('değişiyor ('+diag.bodyRate.toFixed(2)+'/sn)'):lastRes?.observed?ok('sabit'):warn('algılama bekleniyor')):'—')+' • çözülen kare '+cam.solveOk)
  if(cam.on&&l!==null){
   add('<b>Algılama</b> '+det.toFixed(1)+' ms (poz '+avg(cost.pose).toFixed(1)+', el '+avg(cost.hand).toFixed(1)+', yüz '+avg(cost.face).toFixed(1)+', çözüm '+avg(cost.solve).toFixed(1)+')')
   add('<b>Gecikme</b> '+capKind+' → çizim '+Math.round(l)+' ms • kol süzgeci '+(filt===null?'—':'≈ '+Math.round(filt)+' ms')+' • ekran süresi hariç')
  }
  add('<b>Sol el</b> '+side(v,0)+' • <b>Sağ el</b> '+side(v,1))
  add('<b>Baş</b> '+(v[Body.SEEN+4]?'yüz ':'omuz ')+'dönüş '+deg(a.yaw)+' • eğim '+deg(a.pitch)+' • yatma '+deg(a.roll)+' • göz '+Math.round(v[Body.BLINK]*100)+'/'+Math.round(v[Body.BLINK+1]*100)+'% kapalı • ağız '+Math.round(v[Body.JAW]*100)+'%')
+ const pct=i=>Math.round(100*v[i]),pair=i=>pct(i)+'/'+pct(i+1)
+ add('<b>Yüz</b> gülüş sol/sağ '+pair(Body.SMILE)+' • büzme '+pct(Body.ROUND)+' • yana '+pct(Body.SHIFT)+' • bakış x/y '+pair(Body.LOOK))
+ add('<b>Omuz</b> sol/sağ • yukarı '+pair(Body.LIFT)+' • arkaya '+pair(Body.DEPTH))
  $('tani').innerHTML=rows.join('\n')
  const problem=cam.error||cam.solveErr||diag.glErr||diag.charErr||diag.driveErr||Object.values(cam.det).some(d=>d.state==='hata')
  $('durum').textContent=problem?($('tani').classList.contains('kapali')?'Takip hatası • Ayrıntılar için Tanı’yı aç':'Takip hatası'):
   !cam.on?(cam.loading?'Kamera izni bekleniyor…':'Kamera kapalı'):cam.loading?'Kamera açık • Modeller hazırlanıyor':
-  !v.subarray(Body.SEEN).some(Boolean)?'Başın, kolların ve ellerin görünsün':l===null?'Kare bekleniyor…':
+  lastRes?.observed===false&&cam.solveOk?'Takip kesildi • Son duruş korunuyor':
+  !v.subarray(Body.SEEN,Body.BASE).some(Boolean)?'Başın, kolların ve ellerin görünsün':l===null?'Kare bekleniyor…':
   (cam.facing==='user'?'Ayna':'Arka kamera')+'  •  '+cam.fps.toFixed(0)+' kare/sn  •  '+capKind+' → çizim '+Math.round(l)+' ms'
  $('durum').classList.toggle('kirmizi',!!problem)
  lastText=plain.join('\n')+(cam.libErr?'\n'+cam.libErr:'')
  // İlerleme çubuğu
  const pb=$('ilerleme'),showBar=started&&cam.loading&&cam.progress<1&&!cam.error
  pb.style.display=showBar?'':'none';$('ilerlemeDolu').style.width=Math.round(cam.progress*100)+'%';$('ilerlemeYazi').textContent=(cam.step||'Yükleniyor…')+' %'+Math.round(cam.progress*100)
- window.ktOlcum={on:cam.on,gpu:cam.gpu,model:cam.model,fps:cam.fps,vfps,det,pose:avg(cost.pose),hand:avg(cost.hand),face:avg(cost.face),solve:avg(cost.solve),lat:l,filt,total:l===null?null:l+(filt||0),capKind,head:a,left:side(v,0),right:side(v,1),seen:[...v.subarray(Body.SEEN,Body.N)],drawFps:diag.drawFps,bodyRate:diag.bodyRate}
+ window.ktOlcum={on:cam.on,gpu:cam.gpu,model:cam.model,fps:cam.fps,vfps,det,pose:avg(cost.pose),hand:avg(cost.hand),face:avg(cost.face),solve:avg(cost.solve),lat:l,filt,total:l===null?null:l+(filt||0),capKind,head:a,left:side(v,0),right:side(v,1),seen:[...v.subarray(Body.SEEN,Body.BASE)],drawFps:diag.drawFps,bodyRate:diag.bodyRate}
 }
 function copyText(){
  const t='MAYDAY kamera tanısı '+new Date().toISOString()+'\n'+navigator.userAgent+'\nekran '+innerWidth+'×'+innerHeight+' dpr '+devicePixelRatio+'\n'+lastText
@@ -214,6 +220,7 @@ return {paint,copy:copyText,
   for(const k of ['face','pose','hand']){try{cam[k]?.close?.()}catch{};cam[k]=null;const b=cam.det[k].buf,p=cam.det[k].bufPath;cam.det[k]=camNewDet();cam.det[k].buf=b;cam.det[k].bufPath=p}
   paint();if(cam.on||cam.loading)await restart()},
  dots:()=>{showDots=!showDots;paint()},
+ zoom:()=>{closeUp=!closeUp;$('kadraj').textContent=closeUp?'Tüm vücut':'Yüze yaklaş'},
  panel:()=>{const e=$('tani');e.classList.toggle('kapali');$('bPanel').textContent=e.classList.contains('kapali')?'Tanı: aç':'Tanı: kapat'},
  debug:{get actor(){return actor},get hands(){return hands}},
  help:()=>{const e=$('nasil');e.style.display=e.style.display==='none'?'':'none'}}
