@@ -29,6 +29,64 @@ const camNewDet=()=>({state:'bekliyor',delegate:'',err:'',errs:0,errRun:0,load:0
 cam.det={face:camNewDet(),pose:camNewDet(),hand:camNewDet()}
 let myBody=Body.neutral(),bodySide=1,bodyAt=0,bodySent='',remoteBody=null,remoteAt=0,shownBody=Body.neutral(),shownAt=0
 const bodySmooth=Body.filter()
+let tracking=Body.tracker(bodySmooth)
+function camResetTracking(){
+ bodySmooth.reset();tracking=Body.tracker(bodySmooth);myBody=Body.neutral();cam.ref=null
+}
+const camPreflight=()=>cam.testPage||menu||s?.stage==='wait'||s?.phase==='apron'
+const camKey=()=>'mayday.skeleton.'+cam.facing
+function camReadProfile(){
+ try{
+  const c=JSON.parse(localStorage.getItem(camKey()))
+  if(Body.validProfile(c))return c
+ }catch{}
+ return null
+}
+function camRescan(){
+ if(!camPreflight())return msg('Yeniden taramak için uçuş öncesinde kamerayı aç.')
+ if(!cam.on){if(!cam.loading)return toggleCam(true);return}
+ cam.scan=Body.scanner();cam.scanText='';cam.scanResult=''
+ camScanMessage()
+}
+function camScanMessage(){
+ const a=cam.scan
+ if(!a||cam.loading)return
+ const line=(a.step+1)+'/3 · '+(a.warning||Body.scanSteps[a.step])+'  %'+Math.floor(a.progress*10)*10
+ if(!cam.testPage&&(line!==cam.scanText||performance.now()-cam.scanAt>2500)){
+  msg(line);cam.scanAt=performance.now()
+ }
+ cam.scanText=line
+}
+function camLight(){
+ // Küçük önizleme yalnız taramada, saniyede en fazla dört okuma.
+ if(!cam.video?.videoWidth)return
+ if(!cam.lightCtx){
+  const c=document.createElement('canvas');c.width=16;c.height=12
+  cam.lightCtx=c.getContext('2d',{willReadFrequently:true})
+ }
+ const g=cam.lightCtx
+ if(!g)return
+ g.drawImage(cam.video,0,0,16,12)
+ const buf=g.getImageData(3,1,10,10).data
+ let sum=0
+ for(let i=0;i<buf.length;i+=4)sum+=.21*buf[i]+.72*buf[i+1]+.07*buf[i+2]
+ return sum/100
+}
+function camScanFrame(res,now){
+ if(!cam.scan||cam.loading)return
+ if(!camPreflight()){
+  cam.scan=null
+  msg(cam.profile?'Kayıtlı tarama kullanılıyor.':'Kamera açık. Uçuştan önce tara.')
+  return
+ }
+ if(now-(cam.lightAt??-Infinity)>=250){cam.lightAt=now;cam.light=camLight()}
+ cam.scan.push(res,now,cam.light)
+ if(!cam.scan.profile)return camScanMessage()
+ cam.profile=cam.scan.profile;cam.scan=null;camResetTracking()
+ try{localStorage.setItem(camKey(),JSON.stringify(cam.profile));cam.scanResult='Tarama kaydedildi'}
+ catch{cam.scanResult='Tarama yalnız bu oturumda geçerli'}
+ msg(cam.scanResult)
+}
 const camErrText=e=>(e?.message||e?.name||String(e)||'bilinmeyen hata').replace(/\s+/g,' ').slice(0,220)
 function camStatus(light){
  // İlerleme: kütüphane 1 birim, her model kendi MB'ı kadar (indirme) + 0,6 (kurulum).
@@ -169,7 +227,7 @@ function camStartModels(ep){
  worker.postMessage({init:{gl:camGpuInfo(),model:cam.model,delegate:cam.delegate}})
  return loaded
 }
-async function toggleCam(){
+async function toggleCam(rescan=false){
  if(cam.on||cam.loading){stopCam();return}
  if(!navigator.mediaDevices?.getUserMedia){
   cam.error=window.isSecureContext===false?'Kamera için sayfa https ile açılmalı.':'Bu tarayıcı kamerayı açamıyor.';camStatus()
@@ -204,16 +262,28 @@ async function toggleCam(){
  if(ep!==cam.epoch)return
  cam.on=true;cam.cost=[];cam.seenAt=[0,0,0,0];cam.lastRun=0
  cam.faceRes=cam.ref=null;cam.solveErr='';cam.frames=cam.fps=cam.solveOk=0;cam.fpsAt=performance.now()
- bodySmooth.reset();myBody=Body.neutral();camStatus()
+ camResetTracking();cam.profile=camReadProfile();cam.scan=null;cam.lightAt=-Infinity
+ cam.scanResult=cam.profile?'Kayıtlı tarama':''
+ if(camPreflight()&&(!cam.profile||rescan))camRescan()
+ camStatus()
  msg('Kamera açık. Başın, kolların ve ellerin görünsün.')
  camLoop()
  // 2) Modeller sırayla (telefon belleği: üçü aynı anda kurulmaz). Hazır olan hemen çalışmaya başlar.
  await camStartModels(ep)
- if(ep===cam.epoch){cam.loading=false;camStatus()}
- cache='';update()
+ if(ep===cam.epoch){
+  cam.loading=false;camStatus();cache='';update()
+  if(!cam.error){
+   if(!camPreflight()&&!cam.profile)msg('Kamera açık. Uçuştan önce tara.')
+   else if(cam.profile&&!cam.scan)msg('Kayıtlı tarama kullanılıyor.')
+   else camScanMessage()
+  }
+ }
 }
 function stopCam(){
  cam.epoch++
+ cam.scan=null
+ if(typeof menu!=='undefined'&&menu&&typeof document!=='undefined'&&document.getElementById?.('camLine'))msg('Kamera kapalı.')
+ if(cam.on)camResetTracking()
  cam.on=cam.loading=false
  if(cam.worker){
   camEndWorker();cam.lib='bekliyor'
@@ -271,10 +341,12 @@ function camProcess(v,now,meta){
  const pose=camRun('pose',v,now),hands=camRun('hand',v,now)
  const slow=cam.cost.length>8&&cam.cost.reduce((a,b)=>a+b)/cam.cost.length>24
  let faceRan=false
- if(!slow||cam.n%2===0){
+ const faceSkipped=slow&&cam.n%2!==0&&now-(cam.faceAt??-Infinity)<100
+ if(!faceSkipped){
+  cam.faceAt=now
   const f=camRun('face',v,now)
   if(f){faceRan=true;cam.faceRes=f.faceLandmarks?.[0]?{lm:f.faceLandmarks[0],m:f.facialTransformationMatrixes?.[0]?.data||null,bs:Object.fromEntries((f.faceBlendshapes?.[0]?.categories||[]).map(c=>[c.categoryName,c.score]))}:null}
-  else if(!cam.face||D.face.state==='hata'||D.face.rebuilding)cam.faceRes=null
+  else cam.faceRes=null
  }
  cam.n++;cam.processed++
  // Sonuç sayacı ve "GPU boş dönüyor" denetimi: başka bir algılayıcı kişiyi görürken bu hiç bulmuyorsa CPU'ya geç.
@@ -310,7 +382,7 @@ function camProcess(v,now,meta){
  }
  if(now-(cam.hzAt||0)>=1000){const dt=(now-(cam.hzAt||now-1000))/1000;for(const k of ks){const d=D[k];d.hz=d.hitCnt/dt;d.runHz=d.cnt/dt;d.hitCnt=d.cnt=0}cam.hzAt=now}
  const spent=performance.now()-start;cam.cost.push(spent);if(cam.cost.length>30)cam.cost.shift()
- const res={w:pw,h:ph,face:cam.faceRes,observed:!!(hit.face||hit.pose||hit.hand),
+ const res={w:pw,h:ph,face:cam.faceRes,faceSkipped,observed:!!(hit.face||hit.pose||hit.hand),
   pose:pose?.worldLandmarks?.[0]?{world:pose.worldLandmarks[0],image:pose.landmarks[0]}:null,
   hands:hands?(hands.worldLandmarks||[]).map((w,i)=>({world:w,image:hands.landmarks[i]})):[]}
  if(cam.postResult)return cam.postResult(res,now)
@@ -319,15 +391,11 @@ function camProcess(v,now,meta){
 function camApply(res,now,meta){
  try{
   const t=performance.now()
+  camScanFrame(res,now)
   if(res.face)cam.ref=Body.faceRef(res.face.lm,res.w,res.h)
-  // Yalnız yüz görünürken kayıp kolları dinlenmeye indirme. Poz sürüyorsa
-  // 07'deki kısa el kaybı kuralı geçerli, eski parmak sayısı takılı kalmasın.
-  res.ref=cam.ref;res.keep=cam.seenAt.map(a=>a>0&&(!res.pose||now-a<250))
-  const raw=Body.solve(res,myBody)
-  raw.fresh?.forEach((f,i)=>{if(f&&i<4)cam.seenAt[i]=now})
-  if(!raw.lost){
-   myBody=Float32Array.from(bodySmooth(raw,now/1000));bodyAt=now;cam.solveOk++
-  }else bodySmooth.lag=NaN
+  const {raw,body}=tracking.step({...res,ref:cam.ref,calibration:cam.profile},now)
+  myBody=body;bodyAt=now
+  if(!raw.lost)cam.solveOk++
   cam.t.solve=performance.now()-t
   cam.solveErr=''
   if(window.camProbe)camProbe(res,raw,myBody,now,meta)
@@ -357,7 +425,13 @@ function bodyView(){
  if(menu||r<0||!s||!['fly','roll'].includes(s.stage))return null
  const now=performance.now(),dt=Math.min(.1,(now-shownAt)/1000);shownAt=now
  let target
- if(r===1)target=myBody
+ if(r===1){
+  if(cam.on&&now-bodyAt>150){
+   const idle=tracking.idle(now)
+   if(idle)myBody=idle
+  }
+  target=myBody
+ }
  else if(net)target=remoteBody&&now-remoteAt<4000?remoteBody:Body.neutral()
  else target=botBody()
  // Uzak vücut: paketler arası boşluğu yumuşak doldur (≈45 ms).

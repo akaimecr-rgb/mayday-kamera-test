@@ -11,7 +11,7 @@ function update(){if(typeof kt!=='undefined'&&kt)kt.paint()}
 var kt=(()=>{
 const T=THREE,$=id=>document.getElementById(id)
 const params=new URLSearchParams(location.search)
-cam.host=$('stage');cam.facing=params.get('kamera')==='arka'?'environment':'user';cam.model=params.get('poz')==='tam'?'full':'lite'
+cam.testPage=true;cam.host=$('stage');cam.facing=params.get('kamera')==='arka'?'environment':'user';cam.model=params.get('poz')==='tam'?'full':'lite'
 cam.delegate={cpu:'CPU',gpu:'GPU'}[params.get('islemci')]||'auto'
 let showDots=true,actor=null,hands=null,drive=null,ready=false,started=false,closeUp=false
 const lat=[],cost={pose:[],hand:[],face:[],solve:[]},push=(a,x,n=30)=>{a.push(x);if(a.length>n)a.shift()},avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0
@@ -104,7 +104,24 @@ const side=(v,k)=>{
 }
 const DN={face:'Yüz',pose:'Poz',hand:'El'}
 let lastText=''
+let resultAt=0,lastProfile=null
+function scanStatus(){
+ const scan=cam.scan,p=cam.profile,box=$('tarama'),pane=$('charPane')
+ if(lastProfile!==p){lastProfile=p;resultAt=performance.now()}
+ const show=cam.on&&!cam.loading&&!cam.error&&(scan||p&&performance.now()-resultAt<6500)
+ $('tara').disabled=!cam.on||cam.loading
+ box.hidden=!show;pane.classList.toggle('scan',!!show)
+ if(!show)return
+ $('adim').textContent=scan?'TARAMA  '+(scan.step+1)+' / 3':cam.scanResult.toLocaleUpperCase('tr')
+ const cm=x=>Math.round(x*100),mean=a=>(a[0]+a[1])/2
+ $('yonerge').textContent=scan?Body.scanSteps[scan.step]:'Omuz ~'+cm(p.width)+' cm · Kol ~'+cm(mean(p.upper)+mean(p.lower))+' cm · El ~'+cm(mean(p.hand))+' cm'
+ $('sure').hidden=!scan;$('sure').style.display=scan?'block':'none'
+ if(scan)$('sure').value=(scan.step+scan.progress)/3
+ $('uyari').textContent=scan?scan.warning:'Kamera eğimi ~'+Math.round(p.camera.pitch)+'° · Uzaklık ~'+p.camera.distance.toFixed(1).replace('.',',')+' m'
+ pane.style.setProperty('--scan-height',box.offsetTop+box.offsetHeight+'px')
+}
 function report(){
+ scanStatus()
  const v=myBody,tr=cam.video?.srcObject?.getVideoTracks?.()[0],st=tr?.getSettings?.()||{},now=performance.now()
  const a=Body.headAngles(v),deg=x=>(x>=0?'+':'')+Math.round(x)+'°'
  const det=avg(cost.pose)+avg(cost.hand)+avg(cost.face),l=cam.on&&lat.length&&now-lastDraw<1500?avg(lat):null
@@ -161,9 +178,9 @@ function report(){
  const problem=cam.error||cam.solveErr||diag.glErr||diag.charErr||diag.driveErr||Object.values(cam.det).some(d=>d.state==='hata')
  $('durum').textContent=problem?($('tani').classList.contains('kapali')?'Takip hatası • Ayrıntılar için Tanı’yı aç':'Takip hatası'):
   !cam.on?(cam.loading?'Kamera izni bekleniyor…':'Kamera kapalı'):cam.loading?'Kamera açık • Modeller hazırlanıyor':
-  lastRes?.observed===false&&cam.solveOk?'Takip kesildi • Son duruş korunuyor':
+  lastRes?.observed===false&&cam.solveOk?'Takip kesildi • Dinlenme duruşuna dönülüyor':
   !v.subarray(Body.SEEN,Body.BASE).some(Boolean)?'Başın, kolların ve ellerin görünsün':l===null?'Kare bekleniyor…':
-  (cam.facing==='user'?'Ayna':'Arka kamera')+'  •  '+cam.fps.toFixed(0)+' kare/sn  •  '+capKind+' → çizim '+Math.round(l)+' ms'
+  (cam.facing==='user'?'Ayna':'Arka kamera')+(cam.fps?'  •  '+cam.fps.toFixed(0)+' kare/sn':'')+'  •  '+capKind+' → çizim '+Math.round(l)+' ms'
  $('durum').classList.toggle('kirmizi',!!problem)
  lastText=plain.join('\n')+(cam.libErr?'\n'+cam.libErr:'')
  // İlerleme çubuğu
@@ -209,7 +226,7 @@ async function start(){
 let counted=-1
 cam.onStatus=()=>{if(cam.on&&counted!==cam.epoch){counted=cam.epoch;countFrames(counted)}}
 setInterval(report,250);requestAnimationFrame(frame);addEventListener('load',start)
-return {paint,copy:copyText,
+return {paint,copy:copyText,rescan:()=>{camRescan();scanStatus()},
  // Başlat düğmesi: dokunuşun içinde kamerayı ister (iOS / Android).
  go:()=>restart(),
  toggle:async()=>{if(cam.on||cam.loading){stopCam();paint()}else await restart()},

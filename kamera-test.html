@@ -40,6 +40,16 @@ html,body{margin:0;height:100%;background:#0f1f26;color:#ffe9c2;font:13px/1.3 Ar
 #nasil button{margin-top:6px;font:700 12px Arial;border:0;border-radius:6px;background:#3b2416;color:#ffe9c2;padding:5px 10px}
 #etiket{position:absolute;left:8px;top:8px;z-index:3;font:700 11px Arial;letter-spacing:.1em;color:#ffe3a8;text-shadow:0 1px 2px #000}
 #kadraj{position:absolute;right:9px;bottom:9px;padding:9px 14px;border:1px solid #7ea9b8;border-radius:9px;background:#0e222bee;color:#ffe3a8;font:bold 13px Arial}
+#tara{position:absolute;top:6px;right:8px;z-index:3;border:1px solid #7199a6;border-radius:8px;background:#102830;color:#ffe3a8;font:bold 12px Arial;padding:9px 12px}
+#tara:disabled{opacity:.55}
+#etiket{top:16px;color:#a9d3de;font-size:10px}
+#tarama{position:absolute;inset:45px 9px auto;z-index:2;padding:9px 12px;background:#0b212a;border-radius:9px;color:#fff2d7}
+#tarama b{color:#82e5d0;letter-spacing:.08em;font-size:11px}
+#tarama p{margin:3px 0;font-weight:bold}
+#tarama progress{display:block;width:100%;height:7px;accent-color:#82e5d0}
+#tarama small{display:block;color:#ffd27a;font-size:12px}
+#charPane.scan #charCanvas{top:var(--scan-height);height:calc(100% - var(--scan-height))}
+@media(max-width:355px),(max-height:375px){#etiket{font-size:9px;letter-spacing:0}#tarama{padding:6px 8px;font-size:12px}#kadraj{padding:6px}}
 </style></head>
 <body>
 <div id="basla"><h1>MAYDAY! · TELSİZCİ</h1><button onclick="kt.go()">📷 Kamerayı başlat</button>
@@ -61,6 +71,7 @@ html,body{margin:0;height:100%;background:#0f1f26;color:#ffe9c2;font:13px/1.3 Ar
   <div id="alt"><div id="durum">Yükleniyor…</div><div id="tani" class="kapali">Tanı bekleniyor…</div></div>
   <div id="nasil" style="display:none"><h3>Nasıl denenir</h3><ol>
    <li>Telefonu karşına koy; başın, omuzların ve ellerin görünsün.</li>
+   <li>İlk açılışta üç duruşu tamamla. Kamera yer değiştirirse Yeniden tara’ya dokun. Ölçüler yalnız bu tarayıcıda saklanır.</li>
    <li>Elini başına koy, sonra ağzına, sonra kulağına.</li>
    <li>Parmaklarınla 1, 2, 3, 4, 5 göster; yumruk yap.</li>
    <li>Başını sağa-sola çevir, yukarı-aşağı bak, göz kırp.</li>
@@ -71,6 +82,8 @@ html,body{margin:0;height:100%;background:#0f1f26;color:#ffe9c2;font:13px/1.3 Ar
  <div class="pane" id="charPane">
   <canvas id="charCanvas"></canvas>
   <div id="etiket">TELSİZCİ • OYUNDAKİ TAKİP</div>
+  <button id="tara" onclick="kt.rescan()">Yeniden tara</button>
+  <div id="tarama" hidden aria-live="polite"><b id="adim"></b><p id="yonerge"></p><progress id="sure" max="1" aria-label="Tarama ilerlemesi"></progress><small id="uyari"></small></div>
   <button id="kadraj" onclick="kt.zoom()">Yüze yaklaş</button>
  </div>
 </div>
