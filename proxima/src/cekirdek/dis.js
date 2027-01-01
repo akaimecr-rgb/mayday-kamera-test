@@ -17,10 +17,14 @@ export function evaAc(O, id) {
 export function evaSec(O, L = DEGISEN) { const B = L.filter(k => k !== O.s.sonEva && !disBozuk(O, k)), k = O.r.sec(B.length ? B : L); O.s.evaSec = k; evaAc(O, k); return k; }
 /** Antenin sinyali, yüzde. Yalnız tabletten okunur. */
 export function sinyal(O) { const x = O.s.disIs.anten; if (!x || x.tamam) return 100; const d = Math.abs(((x.aci - x.hedef) % 360 + 540) % 360 - 180); return Math.round(Math.max(3, 100 - d * 1.15)); }
-const bitti = (O, id) => { const s = O.s, x = s.disIs[id]; x.tamam = true; x.t = 1; if (id.startsWith('panel')) s.temiz = Math.min(1, s.temiz + .35); else if (id === 'bobin') { s.bobin = true; O.de('onarildi', { k: 'bobin', p: O.h.v.dis.hedefler[id] }); } else if (id === 'levha') { s.govde = Math.min(100, s.govde + O.d.eva.levhaGovde); s.yama = []; } O.de('eva_tamam', { id }); };
+/** Durakta enkaz parçasıyla değiştirilebilecek bozuk dış parça (yoksa null). Yenilik montajı sürerken sıra ona gelmez. */
+export function onarAday(O) { const s = O.s; if (s.evre !== 'durak' || !s.eva?.id || s.ayril || s.insa || s.eva.montaj || !(s.parca > 0) || s.eva.t > (s.eva.sure ?? 300) - 75 /* geç kalınca yeni iş açma */ || s.oylama?.gelisim || !O.M.eva.evaMontaj) return null; return ['meme', 'goze', 'levha', 'anten'].find(k => disBozuk(O, k)) ?? null; }
+export const onarYeri = O => { const g = O.h.v.dis.giris; return [g[0] + .5, g[1] + 2, g[2]]; };
+export const bitti = (O, id) => { const s = O.s, x = s.disIs[id]; x.tamam = true; x.t = 1; if (id.startsWith('panel')) s.temiz = Math.min(1, s.temiz + .35); else if (id === 'bobin') { s.bobin = true; O.de('onarildi', { k: 'bobin', p: O.h.v.dis.hedefler[id] }); } else if (id === 'levha') { s.govde = Math.min(100, s.govde + O.d.eva.levhaGovde); s.yama = []; } O.de('eva_tamam', { id }); };
 
 export function disAdaylar(O, o, ek) {
   const s = O.s, H = O.h.v.dis, D = O.d.eva, e = o.el && O.esya(o.el), t = e?.tur;
+  const oa = onarAday(O); if (oa) ek('onar_al', onarYeri(O), ['et_onar_al', { k: 'yd_' + oa }], .8, 'pull_lever', () => { if (onarAday(O) !== oa) return; s.parca--; O.M.eva.evaMontaj(O, 'onar:' + oa, { kisi: O.kisiSay() }); }, { erisim: 2.9, yakin: 1.5, onem: .1 });
   for (const [id, x] of Object.entries(s.disIs)) {
     if (x.tamam) continue; const J = ISLER[id] ?? {}, p = H.hedefler[id]; if (!p) continue; const yer = { erisim: D.erisim, yakin: D.erisim };
     if (J.gerek && t !== J.gerek && !s.oy.some(q => q !== o && q.kul?.id === 'eva_' + id)) { ek('eva_' + id, p, ['et_gerek_' + J.gerek], 0, null, null, yer); continue; }

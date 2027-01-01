@@ -1,4 +1,5 @@
 // Gemi gelişimi: durakta 3 yenilikten 1'i, kalıcı. Seçilir (oylama), yerine kurulur, bir de bela getirir. Sayılar veri/gelisim.json.
+import { bitti } from './dis.js';
 import { Rasgele } from './rasgele.js';
 import { ariza, bozukMu, calisir, yanginCikar, yercekimsiz } from './sistemler.js';
 import { delikAc } from './bolge.js';
@@ -32,7 +33,7 @@ export function gelAdaylar(O, o, ek) {
   if (s.parca > 0 && s.govde < 95 && !s.insa && o.yer === 'ic') { const p = O.h.v.istasyonlar.levha_al; ek('yamala', p.p, ['et_yamala', { n: s.parca, a: g.levhaGovde }], 3, 'repair', () => { if (s.parca < 1) return; s.parca--; s.govde = Math.min(100, s.govde + g.levhaGovde); O.de('yamalandi', { p: p.p }); }, { yakin: 1.4, erisim: 2.2, onem: -.02 }); }
 }
 /** Dışarıdaki ortak montaj bitti (eva modülü çağırır): yenilik ya da değişen dış parça. */
-export function gelisimTak(O, id) { const s = O.s; if (id.startsWith('onar:')) { const x = s.disIs[id.slice(5)]; if (x) x.tamam = true; return; } if (s.insa?.id === id) gelTamam(O, id); }
+export function gelisimTak(O, id) { const s = O.s; if (id.startsWith('onar:')) { const k = id.slice(5); if (s.disIs[k] && !s.disIs[k].tamam) bitti(O, k); return; } if (s.insa?.id === id) gelTamam(O, id); }
 /** Her yeniliğin küçük belası: yalnız yolda, kurulu olanlardan. */
 const BELA = {
   sera: O => O.seraBocek?.(), kargo_kolu: O => { delikAc(O, 'gecit'); return true; }, mutfak: O => !yercekimsiz(O) && O.s.atilan !== 'yemek' && !!yanginCikar(O, [-3.2, 0, 5.4], 'gemi', 'bela_mutfak'),

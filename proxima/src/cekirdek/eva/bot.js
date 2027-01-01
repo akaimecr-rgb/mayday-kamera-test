@@ -1,4 +1,5 @@
 // Dışarıda bot: toplar, kapıya taşır, savrulanı kementle kurtarır, duraktaki tehlikeden kaçar. Test ve boş koltuk için.
+import { onarAday, onarYeri } from '../dis.js';
 import { art, bir, boy, cik, ic, kis, orta, uz } from './vek.js';
 import { dunya, enYakin, govde, isin, noktaHiz, noktaYer, noktaYerel } from './cisim.js';
 import { V, coz, disarida, ganYer, torbaSay, hayvanlar } from './durum.js';
@@ -46,6 +47,8 @@ function bot(O, no, acemi) {
       if (M.faz === 'getir') { if (sr > (tek ? 0 : 1)) { const b = art(M.p, [3.4, (sr - 1.5) * 1.6, 1.5]); bak(M.p); git(O, o, g, b); return g; } const p = ganYer(O, n), u = uz(p, c); if (!eld) { bak(p); git(O, o, g, art(p, bir(cik(c, p)), 1), n.v, 3); if (u < 2.2 && B.t % 20 === 0) g.tut = true; return g; } const h = art(M.p, M.n, 2.6); git(O, o, g, h, [0, 0, 0], 1.8); return g; }
       if (sr === 0 && !tek) { bak(M.p); if (!eld) { git(O, o, g, art(yer, [1.1, 0, 0]), [0, 0, 0], 2.4); if (uz(yer, c) < 2.2 && B.t % 20 === 0) g.tut = true; return g; } g.ileri = M.u > .04 ? 1 : 0; g.yan = g.dikey = 0; return g; }
       if (tek && eld) { g.tut = true; return g; } const L = [0, 1, 2, 3].filter(i => M.civ[i] < 1), i = L[(tek ? 0 : sr - 1) % L.length]; if (i == null) return g; const q = civataYer(M, i); bak(q); git(O, o, g, art(q, [1.0, 0, 0]), [0, 0, 0], 2.6); g.kullan = uz(q, c) < 2 && M.u < .3 && B.t % 60 < 57; return g; } }
+  // ---- bozuk dış parça: vinçten enkaz parçası çıkar (montajı yukarıdaki yapar) ----
+  if (o.hava > 110 && !o.sag && !torbaSay(o) && onarAday(O) && O.s.durak?.yapildi && !P.some(q => q.i < no)) { const p = onarYeri(O); bak(p); git(O, o, g, art(p, [1.1, -.2, 0]), [0, 0, 0], 2.6); g.kullan = o.kul ? true : uz(p, c) < 2.4 && B.t % 40 < 30; return g; }
   // ---- boşalt ----
   const dolu = torbaSay(o) >= (O.s.eva.id === 'benzin' && o.torba.hurda ? 1 : D.torba) || o.sag?.t === 'gan' || o.hava < 75, hed = dolu ? null : hedef(O, no, B); if (E.id === 'benzin' && o.torba?.hurda > 0 && o.hava > 60) { const G = govde(O, E.dr.c), p = noktaYer(G, [-3, 1.7, 1.9]), h = noktaYer(G, [-3, .9, .1]); bak(p); if (uz(c, p) > 2.3) git(O, o, g, h); else { g.kos = true; g.kullan = B.t % 90 < 70; } return g; }
   const hor = E.ip.find(x => x.tur === 'hortum' && x.b.t === 'oy' && x.b.i === no);

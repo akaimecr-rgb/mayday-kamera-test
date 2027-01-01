@@ -11,10 +11,12 @@ function yuva(O, id) {
 }
 /** Montajı başlatır: parça kapının önünde süzülür. id: gelişim adı ya da 'onar:<dış parça>'. */
 export function evaMontaj(O, id, a = {}) {
-  const E = evaDurum(O); if (E.montaj) { if (E.montaj.id === id) return E.montaj; montajSil(O); } const Y = yuva(O, id), n = ganEkle(O, 'montaj', { b: true, kg: V(O).montaj.kg, ad: id }), g = Y.g; ganSal(O, n, [g[0] + 4.2, g[1] + 1.2, g[2] + 2.4], [0, 0, 0]); n.a = null;
+  const E = evaDurum(O); if (E.montaj) { if (E.montaj.id === id) return E.montaj; geriVer(O); montajSil(O); } const Y = yuva(O, id), n = ganEkle(O, 'montaj', { b: true, kg: V(O).montaj.kg, ad: id }), g = Y.g; ganSal(O, n, [g[0] + 4.2, g[1] + 1.2, g[2] + 2.4], [0, 0, 0]); n.a = null;
   E.montaj = { id, p: Y.p, n: Y.n, uzak: Y.uzak, gan: n.id, faz: 'getir', u: 1, civ: [0, 0, 0, 0], tut: 0, vinc: false, kisi: a.kisi ?? null }; O.de('eva_montaj', { ne: 'basla', id, p: n.p }); O.mesaj('eva_montaj_basla', { k: montajAd(id) }); return E.montaj;
 }
-export const montajAd = id => (id.startsWith('onar:') ? 'i_' + id.slice(5) : 'gel_' + id);
+/** Yarım kalan onarımın parçası boşa gitmesin. */
+const geriVer = O => { if (O.s.eva.montaj?.id.startsWith('onar:') && O.s.parca != null) O.s.parca++; };
+export const montajAd = id => (id.startsWith('onar:') ? 'yd_' + id.slice(5) : 'gel_' + id);
 export function montajSil(O) { const E = O.s.eva, n = montajGan(O); if (n) { E.gan.splice(E.gan.indexOf(n), 1); for (const o of O.s.oy) for (const k of ['tutu', 'sag']) if (o[k]?.t === 'gan' && o[k].id === n.id) o[k] = null; E.ip = E.ip.filter(x => !(x.b.t === 'gan' && x.b.id === n.id)); } E.montaj = null; }
 /** Cıvatanın dünyadaki yeri. */
 export const civataYer = (M, i) => art(M.p, [.15 + M.u * 1.4, i & 1 ? .85 : -.85, i & 2 ? .85 : -.85]);
@@ -28,7 +30,7 @@ export function montajAdaylar(O, o, ek) {
     if (!o.tutu) { const r = cik(orta(o), p), y = cap(M.n, bir(r)); for (let k = 0; k < 3; k++) o.v[k] += (y[k] * .75 - o.v[k] * .9) * dt * 2; o.don = E.t; } if (M.civ[i] >= 1) { o.kul = null; o.basiliydi = true; O.de('eva_montaj', { ne: 'civata', i: o.i, n: bitenC(M), p }); } } } : {}) }); }
 }
 export function montajAdim(O, dt) {
-  const E = O.s.eva, M = E.montaj; if (!M) return; const D = V(O).montaj, n = montajGan(O); if (!n) { E.montaj = null; return; } const yer = art(M.p, M.n, .15 + M.u * D.cik), T = montajTutan(O, M), P = disarida(O), tek = O.s.oy.filter(o => o.yer !== 'yok' && !(o.olu > 0)).length <= 1 || P.length === 1; M.tut = T.length;
+  const E = O.s.eva, M = E.montaj; if (!M) return; const D = V(O).montaj, n = montajGan(O); if (!n) { E.montaj = null; return; } if (M.id.startsWith('onar:') && O.s.disIs && (O.s.disIs[M.id.slice(5)]?.tamam ?? true)) { geriVer(O); montajSil(O); return; } const yer = art(M.p, M.n, .15 + M.u * D.cik), T = montajTutan(O, M), P = disarida(O), tek = O.s.oy.filter(o => o.yer !== 'yok' && !(o.olu > 0)).length <= 1 || P.length === 1; M.tut = T.length;
   if (M.faz === 'getir') {
     n.sab = 0; const p = ganYer(O, n), d = uz(p, yer); if (uz(p, O.h.v.dis.giris) > 34 && !T.length) { ganSal(O, n, p, bir(cik(O.h.v.dis.giris, p)).map(x => x * .9)); n.a = null; } // kaybolmaz: makara ağı geri iter
     if (d < D.yakin && E.t > (M.bek ?? 0) && (T.length || E.ip.some(x => x.b.t === 'gan' && x.b.id === n.id))) { M.faz = 'hizala'; M.u = .9; E.ip = E.ip.filter(x => !(x.b.t === 'gan' && x.b.id === n.id)); O.de('eva_montaj', { ne: 'yuvada', p: yer }); O.mesaj(tek ? 'eva_montaj_tek' : 'eva_montaj_hizala'); } return;
