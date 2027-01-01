@@ -1,0 +1,16 @@
+{
+ "bela": {"ilk": [35, 70], "ara": [125, 205], "bosluk": 22, "baskiSinir": 4, "baskiYavas": 0.35, "ozelIlk": [90, 150], "ozelAra": [170, 260], "yukSon": 90},
+ "yayin": {"tavuk": 0.27, "diger": 0.12, "yuva": 0.02},
+ "ses": {"uzak": 7, "carpma": 5, "sars": 0.5},
+ "tavuk": {"sayi": [5, 7], "yuru": 0.45, "kos": 2.1, "surus": 1.7, "yem": 5.5, "yemSure": 14, "tok": 110, "sikisOks": 1.5, "sikisUyar": 5, "sikisEnCok": 100, "tuySure": 34, "yumurtaAra": [95, 150], "yumurtaEnCok": 4, "yumurtaCan": 25, "kucak": 0.35, "cikar": 2.2, "ucusG": 0.28},
+ "maymun": {"yuru": 0.8, "kos": 2.9, "sinsi": 0.75, "sinsiKos": 1.6, "uyari": 1.2, "kapUzak": 1.05, "kacir": 1.9, "bakis": 3, "vazgec": 0.4, "salla": 42, "elma": 5.5, "takas": 0.8, "takasBekle": 14, "yakala": 1.35, "geriAl": 0.5, "birakSans": 0.6, "basHiz": 1.35, "mutlu": 60, "dugme": {"yercekimi": 3, "isik": 2, "oksijen": 2, "kriyo": 2, "kalkan": 1}},
+ "kedi": {"yuru": 0.75, "kos": 3.2, "isinma": 46, "soguk": 4, "kucak": 1.5, "sabir": [9, 14], "tislama": 2, "geriDon": 5, "seyirci": 7, "bekle": 14, "kupaUzak": 7},
+ "kopek": {"yuru": 1.2, "kos": 3.4, "getirUzak": 11, "kacis": 3.3, "oyun": 55, "deli": 14, "goster": 24, "havAra": 6, "gurultu": 0.42, "gurultuUzak": 9, "geriAl": 0.5, "kap": ["tablet", "kablo_makara", "anahtar", "bant", "terlik", "tornavida", "sigorta"]},
+ "ozel": {"binSure": 17, "kovalaSure": 13, "sut": 40},
+ "tasi": {"p": [0, 0.62, 0.52]},
+ "baslangic": {"tavuk": [-2.6, 0, 20], "maymun": [0.6, 0, 9.6], "kedi": [-1.2, 0, 4.2], "kopek": [0.8, 0, -1.2]},
+ "menfez": [{"p": [-4.88, 0.42, 45], "yon": 1.5708}, {"p": [-4.88, 0.42, 21.35], "yon": 1.5708}, {"p": [4.88, 0.42, 7.75], "yon": -1.5708}, {"p": [4.88, 0.42, 29.4], "yon": -1.5708}],
+ "sicak": [{"k": "sogutucu", "sis": "kriyo", "p": [-4.28, 2.1, -9.75], "yon": 1.5708, "tip": "sikisti"}, {"k": "isik", "sis": "isik", "p": [-4.3, 2.05, 31.2], "yon": 1.5708, "tip": "sigorta"}, {"k": "motor", "sis": "motor", "p": [-2.35, 1.1, 39.25], "yon": 3.1416, "tip": "sigorta"}],
+ "kupa": [{"p": [4.62, 0.6, 10.34], "yon": 3.1416}, {"p": [-2.05, 1.1, 39.05], "yon": 3.1416}, {"p": [-4.12, 2.1, -9.5], "yon": 1.5708}],
+ "tepe": [{"p": [4.3, 1.9, -21.2], "yon": -1.5708}, {"p": [2.2, 1.07, -4.4], "yon": -1.5708}, {"p": [0.55, 2.38, 2], "yon": 0, "asil": 1}, {"p": [-4.4, 2, 8.6], "yon": 1.5708}, {"p": [0.55, 2.38, 12], "yon": 0, "asil": 1}, {"p": [4.25, 1.38, 20.1], "yon": -1.5708}, {"p": [-0.55, 2.38, 24], "yon": 0, "asil": 1}, {"p": [-4.15, 2.2, 22.75], "yon": 1.5708}, {"p": [4.3, 0.9, 39.2], "yon": -1.5708}, {"p": [-0.55, 2.38, 34], "yon": 0, "asil": 1}]
+}

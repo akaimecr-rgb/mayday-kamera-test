@@ -1,0 +1,506 @@
+{
+ "adim_metal_1": {
+  "dosya": "efekt/adim_metal_1.ogg",
+  "tur": "hareket",
+  "dongu": false,
+  "duzey": 0.45
+ },
+ "adim_metal_2": {
+  "dosya": "efekt/adim_metal_2.ogg",
+  "tur": "hareket",
+  "dongu": false,
+  "duzey": 0.45
+ },
+ "adim_metal_3": {
+  "dosya": "efekt/adim_metal_3.ogg",
+  "tur": "hareket",
+  "dongu": false,
+  "duzey": 0.45
+ },
+ "adim_metal_4": {
+  "dosya": "efekt/adim_metal_4.ogg",
+  "tur": "hareket",
+  "dongu": false,
+  "duzey": 0.45
+ },
+ "kosu_1": {
+  "dosya": "efekt/kosu_1.ogg",
+  "tur": "hareket",
+  "dongu": false,
+  "duzey": 0.6
+ },
+ "kosu_2": {
+  "dosya": "efekt/kosu_2.ogg",
+  "tur": "hareket",
+  "dongu": false,
+  "duzey": 0.6
+ },
+ "kumas": {
+  "dosya": "efekt/kumas.ogg",
+  "tur": "hareket",
+  "dongu": false,
+  "duzey": 0.3
+ },
+ "zipla": {
+  "dosya": "efekt/zipla.ogg",
+  "tur": "hareket",
+  "dongu": false,
+  "duzey": 0.5
+ },
+ "dusme": {
+  "dosya": "efekt/dusme.ogg",
+  "tur": "hareket",
+  "dongu": false,
+  "duzey": 0.8
+ },
+ "kapiya_carpma": {
+  "dosya": "efekt/kapiya_carpma.ogg",
+  "tur": "hareket",
+  "dongu": false,
+  "duzey": 0.9
+ },
+ "tutma": {
+  "dosya": "efekt/tutma.ogg",
+  "tur": "esya",
+  "dongu": false,
+  "duzey": 0.45
+ },
+ "birakma": {
+  "dosya": "efekt/birakma.ogg",
+  "tur": "esya",
+  "dongu": false,
+  "duzey": 0.4
+ },
+ "firlatma": {
+  "dosya": "efekt/firlatma.ogg",
+  "tur": "esya",
+  "dongu": false,
+  "duzey": 0.6
+ },
+ "tamir_anahtar": {
+  "dosya": "efekt/tamir_anahtar.ogg",
+  "tur": "tamir",
+  "dongu": false,
+  "duzey": 0.7
+ },
+ "bant_cek": {
+  "dosya": "efekt/bant_cek.ogg",
+  "tur": "tamir",
+  "dongu": false,
+  "duzey": 0.7
+ },
+ "bant_aciliyor": {
+  "dosya": "efekt/bant_aciliyor.ogg",
+  "tur": "tamir",
+  "dongu": false,
+  "duzey": 0.7
+ },
+ "kablo_kopmasi": {
+  "dosya": "efekt/kablo_kopmasi.ogg",
+  "tur": "ariza",
+  "dongu": false,
+  "duzey": 0.9
+ },
+ "kivilcim": {
+  "dosya": "efekt/kivilcim.ogg",
+  "tur": "ariza",
+  "dongu": false,
+  "duzey": 0.7
+ },
+ "halat_gerilme": {
+  "dosya": "efekt/halat_gerilme.ogg",
+  "tur": "tamir",
+  "dongu": false,
+  "duzey": 0.6
+ },
+ "moo_1": {
+  "dosya": "efekt/moo_1.ogg",
+  "tur": "hayvan",
+  "dongu": false,
+  "duzey": 0.9
+ },
+ "moo_2": {
+  "dosya": "efekt/moo_2.ogg",
+  "tur": "hayvan",
+  "dongu": false,
+  "duzey": 0.9
+ },
+ "cigneme": {
+  "dosya": "efekt/cigneme.ogg",
+  "tur": "hayvan",
+  "dongu": false,
+  "duzey": 0.7
+ },
+ "toynak_1": {
+  "dosya": "efekt/toynak_1.ogg",
+  "tur": "hayvan",
+  "dongu": false,
+  "duzey": 0.6
+ },
+ "toynak_2": {
+  "dosya": "efekt/toynak_2.ogg",
+  "tur": "hayvan",
+  "dongu": false,
+  "duzey": 0.6
+ },
+ "toynak_3": {
+  "dosya": "efekt/toynak_3.ogg",
+  "tur": "hayvan",
+  "dongu": false,
+  "duzey": 0.6
+ },
+ "horlama_dongu": {
+  "dosya": "efekt/horlama_dongu.ogg",
+  "tur": "uyurgezer",
+  "dongu": true,
+  "duzey": 0.5
+ },
+ "uyku_mirilti": {
+  "dosya": "efekt/uyku_mirilti.ogg",
+  "tur": "uyurgezer",
+  "dongu": false,
+  "duzey": 0.45
+ },
+ "kol_sokulmesi": {
+  "dosya": "efekt/kol_sokulmesi.ogg",
+  "tur": "ariza",
+  "dongu": false,
+  "duzey": 0.9
+ },
+ "dugme": {
+  "dosya": "efekt/dugme.ogg",
+  "tur": "kumanda",
+  "dongu": false,
+  "duzey": 0.6
+ },
+ "salter_in": {
+  "dosya": "efekt/salter_in.ogg",
+  "tur": "kumanda",
+  "dongu": false,
+  "duzey": 0.8
+ },
+ "salter_kalk": {
+  "dosya": "efekt/salter_kalk.ogg",
+  "tur": "kumanda",
+  "dongu": false,
+  "duzey": 0.8
+ },
+ "pano_atmasi": {
+  "dosya": "efekt/pano_atmasi.ogg",
+  "tur": "ariza",
+  "dongu": false,
+  "duzey": 1
+ },
+ "yercekimi_kapanis": {
+  "dosya": "efekt/yercekimi_kapanis.ogg",
+  "tur": "ariza",
+  "dongu": false,
+  "duzey": 0.9
+ },
+ "yercekimi_gelisi": {
+  "dosya": "efekt/yercekimi_gelisi.ogg",
+  "tur": "ariza",
+  "dongu": false,
+  "duzey": 1
+ },
+ "esyalar_dusuyor": {
+  "dosya": "efekt/esyalar_dusuyor.ogg",
+  "tur": "esya",
+  "dongu": false,
+  "duzey": 0.9
+ },
+ "alarm_dongu": {
+  "dosya": "efekt/alarm_dongu.ogg",
+  "tur": "alarm",
+  "dongu": true,
+  "duzey": 0.55
+ },
+ "gunes_firtinasi_dongu": {
+  "dosya": "efekt/gunes_firtinasi_dongu.ogg",
+  "tur": "ortam",
+  "dongu": true,
+  "duzey": 0.7
+ },
+ "kalkan_acilis": {
+  "dosya": "efekt/kalkan_acilis.ogg",
+  "tur": "kalkan",
+  "dongu": false,
+  "duzey": 0.8
+ },
+ "kalkan_dongu": {
+  "dosya": "efekt/kalkan_dongu.ogg",
+  "tur": "kalkan",
+  "dongu": true,
+  "duzey": 0.3
+ },
+ "kalkan_kapanis": {
+  "dosya": "efekt/kalkan_kapanis.ogg",
+  "tur": "kalkan",
+  "dongu": false,
+  "duzey": 0.8
+ },
+ "motor_atesleme_dongu": {
+  "dosya": "efekt/motor_atesleme_dongu.ogg",
+  "tur": "ortam",
+  "dongu": true,
+  "duzey": 0.8
+ },
+ "yangin_dongu": {
+  "dosya": "efekt/yangin_dongu.ogg",
+  "tur": "ortam",
+  "dongu": true,
+  "duzey": 0.7
+ },
+ "sondurucu_dongu": {
+  "dosya": "efekt/sondurucu_dongu.ogg",
+  "tur": "esya",
+  "dongu": true,
+  "duzey": 0.7
+ },
+ "govde_deligi_dongu": {
+  "dosya": "efekt/govde_deligi_dongu.ogg",
+  "tur": "ortam",
+  "dongu": true,
+  "duzey": 0.8
+ },
+ "hava_kilidi": {
+  "dosya": "efekt/hava_kilidi.ogg",
+  "tur": "kumanda",
+  "dongu": false,
+  "duzey": 0.85
+ },
+ "kahve_makinesi": {
+  "dosya": "efekt/kahve_makinesi.ogg",
+  "tur": "esya",
+  "dongu": false,
+  "duzey": 0.65
+ },
+ "gemi_ugultusu_dongu": {
+  "dosya": "efekt/gemi_ugultusu_dongu.ogg",
+  "tur": "ortam",
+  "dongu": true,
+  "duzey": 0.35
+ },
+ "oda_tonu_dongu": {
+  "dosya": "efekt/oda_tonu_dongu.ogg",
+  "tur": "ortam",
+  "dongu": true,
+  "duzey": 0.12
+ },
+ "bolum_bitti": {
+  "dosya": "efekt/bolum_bitti.ogg",
+  "tur": "muzik",
+  "dongu": false,
+  "duzey": 0.8
+ },
+ "kaybettin": {
+  "dosya": "efekt/kaybettin.ogg",
+  "tur": "muzik",
+  "dongu": false,
+  "duzey": 0.8
+ },
+ "arayuz_tik": {
+  "dosya": "efekt/arayuz_tik.ogg",
+  "tur": "arayuz",
+  "dongu": false,
+  "duzey": 0.4
+ },
+ "muzik_sakin": {
+  "dosya": "muzik_sakin.ogg",
+  "tur": "muzik",
+  "dongu": true,
+  "duzey": 0.3
+ },
+ "muzik_gergin": {
+  "dosya": "muzik_gergin.ogg",
+  "tur": "muzik",
+  "dongu": true,
+  "duzey": 0.4
+ },
+ "kopek_hav": {
+  "dosya": "efekt/kopek_hav.ogg",
+  "tur": "hayvan",
+  "dongu": false,
+  "duzey": 0.85
+ },
+ "kopek_hirilti": {
+  "dosya": "efekt/kopek_hirilti.ogg",
+  "tur": "hayvan",
+  "dongu": false,
+  "duzey": 0.7
+ },
+ "kopek_mutlu": {
+  "dosya": "efekt/kopek_mutlu.ogg",
+  "tur": "hayvan",
+  "dongu": false,
+  "duzey": 0.75
+ },
+ "maymun_merak": {
+  "dosya": "efekt/maymun_merak.ogg",
+  "tur": "hayvan",
+  "dongu": false,
+  "duzey": 0.65
+ },
+ "maymun_uyari": {
+  "dosya": "efekt/maymun_uyari.ogg",
+  "tur": "hayvan",
+  "dongu": false,
+  "duzey": 0.85
+ },
+ "maymun_kahkaha": {
+  "dosya": "efekt/maymun_kahkaha.ogg",
+  "tur": "hayvan",
+  "dongu": false,
+  "duzey": 0.8
+ },
+ "maymun_kizgin": {
+  "dosya": "efekt/maymun_kizgin.ogg",
+  "tur": "hayvan",
+  "dongu": false,
+  "duzey": 0.9
+ },
+ "maymun_ciglik": {
+  "dosya": "efekt/maymun_ciglik.ogg",
+  "tur": "hayvan",
+  "dongu": false,
+  "duzey": 0.9
+ },
+ "maymun_mutlu": {
+  "dosya": "efekt/maymun_mutlu.ogg",
+  "tur": "hayvan",
+  "dongu": false,
+  "duzey": 0.7
+ },
+ "tavuk_gidak": {
+  "dosya": "efekt/tavuk_gidak.ogg",
+  "tur": "hayvan",
+  "dongu": false,
+  "duzey": 0.6
+ },
+ "tavuk_panik": {
+  "dosya": "efekt/tavuk_panik.ogg",
+  "tur": "hayvan",
+  "dongu": false,
+  "duzey": 0.9
+ },
+ "tavuk_yumurta": {
+  "dosya": "efekt/tavuk_yumurta.ogg",
+  "tur": "hayvan",
+  "dongu": false,
+  "duzey": 0.8
+ },
+ "yumurta_ezildi": {
+  "dosya": "efekt/yumurta_ezildi.ogg",
+  "tur": "esya",
+  "dongu": false,
+  "duzey": 0.75
+ },
+ "kedi_miyav": {
+  "dosya": "efekt/kedi_miyav.ogg",
+  "tur": "hayvan",
+  "dongu": false,
+  "duzey": 0.7
+ },
+ "kedi_mirlama": {
+  "dosya": "efekt/kedi_mirlama.ogg",
+  "tur": "hayvan",
+  "dongu": true,
+  "duzey": 0.5
+ },
+ "kedi_tis": {
+  "dosya": "efekt/kedi_tis.ogg",
+  "tur": "hayvan",
+  "dongu": false,
+  "duzey": 0.8
+ },
+ "hortum_tak": {
+  "dosya": "efekt/hortum_tak.ogg",
+  "tur": "tamir",
+  "dongu": false,
+  "duzey": 0.8
+ },
+ "fis_tak": {
+  "dosya": "efekt/fis_tak.ogg",
+  "tur": "tamir",
+  "dongu": false,
+  "duzey": 0.75
+ },
+ "vana_cevir": {
+  "dosya": "efekt/vana_cevir.ogg",
+  "tur": "tamir",
+  "dongu": true,
+  "duzey": 0.65
+ },
+ "pompa_dongu": {
+  "dosya": "efekt/pompa_dongu.ogg",
+  "tur": "ortam",
+  "dongu": true,
+  "duzey": 0.6
+ },
+ "geri_sayim_bip": {
+  "dosya": "efekt/geri_sayim_bip.ogg",
+  "tur": "arayuz",
+  "dongu": false,
+  "duzey": 0.65
+ },
+ "istasyon_sireni": {
+  "dosya": "efekt/istasyon_sireni.ogg",
+  "tur": "alarm",
+  "dongu": true,
+  "duzey": 0.3
+ },
+ "kemer_tak": {
+  "dosya": "efekt/kemer_tak.ogg",
+  "tur": "esya",
+  "dongu": false,
+  "duzey": 0.7
+ },
+ "kalkis_gurultu": {
+  "dosya": "efekt/kalkis_gurultu.ogg",
+  "tur": "ortam",
+  "dongu": true,
+  "duzey": 0.95
+ },
+ "kapsul_kapan": {
+  "dosya": "efekt/kapsul_kapan.ogg",
+  "tur": "kumanda",
+  "dongu": false,
+  "duzey": 0.85
+ },
+ "uyku_atlamasi": {
+  "dosya": "efekt/uyku_atlamasi.ogg",
+  "tur": "muzik",
+  "dongu": false,
+  "duzey": 0.8
+ },
+ "tablet_ac": {
+  "dosya": "efekt/tablet_ac.ogg",
+  "tur": "arayuz",
+  "dongu": false,
+  "duzey": 0.5
+ },
+ "tablet_dugme": {
+  "dosya": "efekt/tablet_dugme.ogg",
+  "tur": "arayuz",
+  "dongu": false,
+  "duzey": 0.45
+ },
+ "tablet_kirik": {
+  "dosya": "efekt/tablet_kirik.ogg",
+  "tur": "ariza",
+  "dongu": false,
+  "duzey": 0.85
+ },
+ "buz_kazima": {
+  "dosya": "efekt/buz_kazima.ogg",
+  "tur": "tamir",
+  "dongu": false,
+  "duzey": 0.65
+ },
+ "radyo_cizirti": {
+  "dosya": "efekt/radyo_cizirti.ogg",
+  "tur": "ortam",
+  "dongu": true,
+  "duzey": 0.4
+ }
+}

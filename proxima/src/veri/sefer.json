@@ -1,0 +1,62 @@
+{
+  "aciklama": "Yolculuğun iskeleti: bekle sn → olay → hedef (tip). Bölgelerin adımları bolge.json'da, çekilen olaylar olay.json'da.",
+  "ly": {"bas": 4.24, "bolge": [[4.24, 3.98], [3.02, 2.78], [1.86, 1.62], [0.78, 0.55]], "varis": [0.04, 0]},
+  "sayac": {"ilk": 480, "kisa": 180, "hepsiBindi": 25, "hepsiOturdu": 6},
+  "kalkis": {"sure": 62, "kopma": 32, "itis": 4.6, "mavi": 18, "siyah": 40},
+  "uyku": {"bekle": 60, "gecis": 9, "yilHiz": 0.05},
+  "adimAzami": 270, "gecCeza": 3,
+  "istasyon": {
+    "ilk": [
+      {"bekle": 3, "tip": "ist_pano", "mesaj": "i_giris", "ipucu": "i_giris2"},
+      {"bekle": 1.5, "tip": "ist_hortum", "mesaj": "i_hortum", "ipucu": "i_hortum2"},
+      {"bekle": 1.5, "tip": "ist_vana", "mesaj": "i_vana"},
+      {"bekle": 1.5, "tip": "ist_kablo", "mesaj": "i_kablo", "ipucu": "i_kablo2"},
+      {"bekle": 1.5, "tip": "ist_giysi", "mesaj": "i_giysi", "ipucu": "i_giysi2"},
+      {"bekle": 1.5, "tip": "ist_bin", "mesaj": "i_bin"},
+      {"bekle": 0.5, "tip": "ist_otur", "mesaj": "i_otur", "ipucu": "i_otur2"}
+    ],
+    "kisa": [
+      {"bekle": 2, "tip": "ist_hazirlik", "mesaj": "i_kisa", "ipucu": "i_kisa2"},
+      {"bekle": 0.5, "tip": "ist_otur", "mesaj": "i_otur", "ipucu": "i_otur2"}
+    ]
+  },
+  "kalkisAdim": [{"bekle": 0, "tip": "kalkis", "kasten": ["yercekimi", "oksijen", "kriyo", "isik"], "mesaj": "k_ates"}],
+  "yorunge": {
+    "ilk": [
+      {"bekle": 2, "tip": "tamir", "k": "kopan", "mesaj": "y_kopan", "ipucu": "y_kopan2", "kasten": ["yercekimi", "oksijen"]},
+      {"bekle": 3, "tip": "sis_ac", "k": "oksijen", "mesaj": "y_hava", "ipucu": "y_hava2", "kasten": ["yercekimi"]},
+      {"bekle": 3, "tip": "panel_ac", "mesaj": "y_panel", "ipucu": "y_panel2", "kasten": ["yercekimi"]},
+      {"bekle": 3, "tip": "sis_ac", "k": "yercekimi", "mesaj": "y_halka", "ipucu": "y_halka2"},
+      {"bekle": 4, "tip": "nefes", "sn": 12, "mesaj": "y_kural"},
+      {"bekle": 2, "tip": "besle", "gerek": "inek", "olay": [["aclik", 50]], "mesaj": "m1_inek", "ipucu": "m1_inek2"},
+      {"bekle": 2, "tip": "inek_ahir", "gerek": "inek", "mesaj": "m1_kapi"},
+      {"bekle": 4, "tip": "yak", "sn": 14, "mesaj": "m1_motor", "ipucu": "m1_motor2"},
+      {"bekle": 3, "tip": "rota", "mesaj": "y_rota"}
+    ],
+    "kisa": [
+      {"bekle": 2, "tip": "tamir", "k": "kopan", "mesaj": "y_kopan", "kasten": ["yercekimi", "oksijen"]},
+      {"bekle": 1, "tip": "sis_ac", "k": "oksijen", "mesaj": "y_hava", "kasten": ["yercekimi"]},
+      {"bekle": 1, "tip": "panel_ac", "mesaj": "y_panel", "kasten": ["yercekimi"]},
+      {"bekle": 1, "tip": "sis_ac", "k": "yercekimi", "mesaj": "y_halka"},
+      {"bekle": 2, "tip": "yak", "sn": 14, "mesaj": "y_yak"},
+      {"bekle": 1, "tip": "rota", "mesaj": "y_rota"}
+    ]
+  },
+  "yorungeDolgu": {"ilk": 9999, "aralik": [9999, 9999], "liste": [["mesaj", "m_gicirti"]]},
+  "varis": {
+    "sure": 480, "gunes": 1,
+    "dolgu": {"ilk": 45, "aralik": [60, 95], "liste": [["ariza", "isik", "sigorta"], ["uyan", 1], ["ariza", "kriyo", "kablo"], ["ariza", "halka", "sikisti"], ["delik", 1]]},
+    "adimlar": [
+      {"bekle": 5, "tip": "pencere", "sn": 10, "mesaj": "m5_giris"},
+      {"bekle": 4, "tip": "yak", "sn": 18, "mesaj": "m5_fren"},
+      {"bekle": 8, "tip": "yolcu", "olay": [["uyan", 2, "hava_kilidi"]], "mesaj": "m5_yolcu"},
+      {"bekle": 6, "tip": "firtina", "olay": [["firtina", 50, 28]], "kasten": ["yercekimi"], "mesaj": "m5_firtina", "ipucu": "m3_ipucu"},
+      {"bekle": 6, "tip": "goktasi", "olay": [["goktasi"]], "mesaj": "m5_goktasi"},
+      {"bekle": 5, "tip": "tamir", "k": "halka", "olay": [["ariza", "halka", "sikisti"], ["ariza", "motor", "kablo"]], "mesaj": "m5_halka"},
+      {"bekle": 5, "tip": "yak", "sn": 20, "mesaj": "m5_fren2"},
+      {"bekle": 5, "tip": "inise_hazir", "zorunlu": true, "kasten": ["yercekimi"], "mesaj": "m5_hazir", "ipucu": "m5_hazir2"},
+      {"bekle": 2, "tip": "yak_kalkan", "sn": 14, "zorunlu": true, "doruk": true, "kasten": ["yercekimi", "kriyo"], "olay": [["goktasi"]], "mesaj": "m5_son", "ipucu": "m5_son2"},
+      {"bekle": 2, "tip": "inis", "zorunlu": true, "kasten": ["yercekimi", "kriyo"], "mesaj": "m5_inis"}
+    ]
+  }
+}

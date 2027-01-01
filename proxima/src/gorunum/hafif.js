@@ -1,0 +1,41 @@
+// Başarım yardımcıları: durağan parçaları malzemeye göre birleştirir, uzak nesnenin üçgenini azaltır, görünmeyen odaları bulur.
+import * as T from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+/** Aynı köşe verisi, daha az üçgen: köşeler h boyunda hücrelere toplanır. Kemik, morf ve doku aynen çalışır. */
+export function seyrelt(g, h) {
+  const p = g.attributes.position, n = g.attributes.normal, ix = g.index, N = p.count, rep = new Uint32Array(N), K = new Map(); for (let i = 0; i < N; i++) { const k = `${Math.round(p.getX(i) / h)},${Math.round(p.getY(i) / h)},${Math.round(p.getZ(i) / h)},${n ? (n.getX(i) > 0 ? 1 : 0) + (n.getY(i) > 0 ? 2 : 0) + (n.getZ(i) > 0 ? 4 : 0) : 0}`; const r = K.get(k); if (r === undefined) { K.set(k, i); rep[i] = i; } else rep[i] = r; }
+  const y = [], M = ix ? ix.count : N, al = i => rep[ix ? ix.getX(i) : i], gor = new Set(); for (let i = 0; i < M; i += 3) { const a = al(i), b = al(i + 1), c = al(i + 2); if (a === b || b === c || a === c) continue; const k = [a, b, c].sort((x, y) => x - y).join(); if (gor.has(k)) continue; gor.add(k); y.push(a, b, c); }
+  const q = new T.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); for (const k in g.morphAttributes) q.morphAttributes[k] = g.morphAttributes[k]; q.morphTargetsRelative = g.morphTargetsRelative; q.setIndex(y); q.boundingBox = g.boundingBox; q.boundingSphere = g.boundingSphere; return q;
+}
+const V = new T.Vector3(), NM = new T.Matrix3();
+/** Tek malzemeli parçayı M ile taşınmış, sade biçimli (float) geometriye çevirir. renk: malzeme rengini köşeye işler. */
+export function pisir(g, M, renk) {
+  const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, c = g.attributes.color, N = p.count, q = new T.BufferGeometry(), P = new Float32Array(N * 3), Q = new Int8Array(N * 3), U = new Float32Array(N * 2), C = new Uint8Array(N * 4); NM.getNormalMatrix(M);
+  for (let i = 0; i < N; i++) { V.fromBufferAttribute(p, i).applyMatrix4(M).toArray(P, i * 3); if (n) { V.fromBufferAttribute(n, i).applyMatrix3(NM).normalize(); Q[i * 3] = V.x * 127; Q[i * 3 + 1] = V.y * 127; Q[i * 3 + 2] = V.z * 127; } if (u) { U[i * 2] = u.getX(i); U[i * 2 + 1] = u.getY(i); } for (let k = 0; k < 4; k++) C[i * 4 + k] = 255 * Math.min(1, (c && k < c.itemSize ? c.getComponent(i, k) : 1) * (renk && k < 3 ? renk[k] : 1)); }
+  q.setAttribute('position', new T.BufferAttribute(P, 3)); q.setAttribute('normal', new T.BufferAttribute(Q, 3, true)); q.setAttribute('uv', new T.BufferAttribute(U, 2)); q.setAttribute('color', new T.BufferAttribute(C, 4, true)); const I = g.index ? Array.from(g.index.array) : Array.from({ length: N }, (_, i) => i); if (M.determinant() < 0) for (let i = 0; i < I.length; i += 3) [I[i], I[i + 1]] = [I[i + 1], I[i]]; q.setIndex(I); return q;
+}
+/** kok altındaki durağan parçaları malzeme başına tek parçaya indirir. oynar(düğüm): kendisi ve altı dokunulmaz. h: verilirse seyreltir. */
+export function birlestir(kok, oynar = () => false, h = 0) {
+  kok.updateMatrixWorld(true); const ters = new T.Matrix4().copy(kok.matrixWorld).invert(), K = new Map(), sil = [];
+  (function gez(n) { if (n !== kok && (oynar(n) || n.isSkinnedMesh || n.isInstancedMesh || !n.visible)) return; if (n.isMesh && !Array.isArray(n.material)) { const k = [n.material.uuid, n.castShadow, n.receiveShadow, n.renderOrder].join(), L = K.get(k) ?? K.set(k, []).get(k); L.push(n); } for (const c of n.children) gez(c); })(kok);
+  for (const L of K.values()) { if (L.length < 2 && !h) continue; const a = L[0], G = L.map(n => pisir(n.geometry, new T.Matrix4().multiplyMatrices(ters, n.matrixWorld))); let g = mergeGeometries(G); if (h) g = seyrelt(g, h); const c = L.some(n => n.geometry.attributes.color); let mal = a.material; if (!c) g.deleteAttribute('color'); else if (!mal.vertexColors) { mal.vertexColors = true; mal.needsUpdate = true; } const m = new T.Mesh(g, mal); m.name = 'birlesik_' + mal.name; m.castShadow = a.castShadow; m.receiveShadow = a.receiveShadow; m.renderOrder = a.renderOrder; g.computeBoundingSphere(); kok.add(m); sil.push(...L); }
+  for (const n of sil) { if (n.children.length) { const b = new T.Object3D(); b.name = n.name; b.position.copy(n.position); b.quaternion.copy(n.quaternion); b.scale.copy(n.scale); n.parent.add(b); while (n.children.length) b.add(n.children[0]); } n.parent?.remove(n); } return kok;
+}
+/** Bütün parçaları tek çizime indirir: malzeme renkleri köşeye işlenir (uzaktan bakılan küçük eşya). atla(malzeme adı): ayrı kalsın. */
+export function tekParca(kok, mal, atla = () => false) { kok.updateMatrixWorld(true); const ters = new T.Matrix4().copy(kok.matrixWorld).invert(), G = [], ek = new T.Group(); kok.traverse(n => { if (!n.isMesh) return; const M = new T.Matrix4().multiplyMatrices(ters, n.matrixWorld); if (atla(n.material.name)) { if (atla(n.material.name) === 'sil') return; const g = pisir(n.geometry, M); g.deleteAttribute('color'); const q = new T.Mesh(g, n.material); q.name = n.material.name; ek.add(q); } else G.push(pisir(n.geometry, M, n.material.map ? n.material.color.clone().multiplyScalar(.55).toArray() : n.material.color.toArray())); }); const m = new T.Mesh(mergeGeometries(G), mal); m.castShadow = m.receiveShadow = true; m.name = 'govde'; ek.add(m); return ek; }
+
+/** İnsan modelinde aynı dokuyu ve ayarı paylaşan parçaları tek çizime indirir (görünüş birebir aynı). ayri: adı ayrı kalması gereken malzemeler (rengi ya da görünürlüğü değişenler). */
+export function kisiBirlestir(g, ayri) {
+  if (!g) return; const K = new Map(), sil = new Set(); g.scene.traverse(n => { if (!n.isSkinnedMesh) return; const a = n.material, k = [n.skeleton.uuid, ayri.test(a.name) ? n.uuid : '', a.map?.uuid, a.normalMap?.uuid, a.roughnessMap?.uuid, a.color.getHexString(), a.roughness, a.metalness, a.transparent, a.type, n.geometry.morphAttributes.position?.length ?? 0, Object.keys(n.geometry.attributes)].join(); (K.get(k) ?? K.set(k, []).get(k)).push(n); });
+  for (const L of K.values()) { if (L.length < 2) continue; let q; try { q = mergeGeometries(L.map(n => { const k = new T.BufferGeometry(); for (const a in n.geometry.attributes) k.setAttribute(a, n.geometry.attributes[a]); for (const a in n.geometry.morphAttributes) k.morphAttributes[a] = n.geometry.morphAttributes[a]; k.morphTargetsRelative = n.geometry.morphTargetsRelative; k.setIndex(n.geometry.index); return k; })); } catch { q = null; } if (!q) continue; const a = L[0]; q.morphTargetsRelative = a.geometry.morphTargetsRelative; a.geometry = q; q.computeBoundingSphere(); for (const n of L.slice(1)) { sil.add(n.name); n.parent.remove(n); } }
+  for (const c of g.animations) c.tracks = c.tracks.filter(t => !sil.has(t.name.split('.')[0]));
+}
+/** Kapılardan zincirleme bakış: kameranın odasından başlayıp yalnız kapı boşluğundan görünen odalar. */
+const PENCERELI = new Set([-6, 2]); // bu bölmelerde kapının iki yanı cam
+const F = new T.Frustum(), MM = new T.Matrix4(), KT = new T.Box3();
+export function gorunenOdalar(odalar, kapilar, acik, kam, tavan) {
+  MM.multiplyMatrices(kam.projectionMatrix, kam.matrixWorldInverse); F.setFromProjectionMatrix(MM); const c = kam.position, S = new Set(); let b = odalar.findIndex(o => c.z < o.b); if (b < 0) b = odalar.length - 1; S.add(odalar[b].id);
+  for (const y of [-1, 1]) { let x0 = -9e9, x1 = 9e9, y0 = -9e9, y1 = 9e9; for (let i = b; odalar[i + y]; i += y) { const z = y > 0 ? odalar[i].b : odalar[i].a, k = kapilar.find(k => Math.abs(k.z - z) < .01), u = Math.max(.02, Math.abs(z - c.z)); const pn = PENCERELI.has(z), gn = pn ? 4.8 : 1.02; if (!pn && k && acik(k) < .02) break; if (u > .4) { x0 = Math.max(x0, (-gn - c.x) / u); x1 = Math.min(x1, (gn - c.x) / u); y0 = Math.max(y0, -c.y / u); y1 = Math.min(y1, ((pn ? 3 : 2.42) - c.y) / u); if (x0 >= x1 || y0 >= y1) break; } const o = odalar[i + y], za = Math.abs((y > 0 ? o.a : o.b) - c.z), zb = Math.abs((y > 0 ? o.b : o.a) - c.z), X = [za * x0, zb * x0, za * x1, zb * x1].map(q => q + c.x), Y = [za * y0, zb * y0, za * y1, zb * y1].map(q => q + c.y); KT.min.set(Math.max(-5.2, Math.min(...X)), Math.max(0, Math.min(...Y)), o.a); KT.max.set(Math.min(8.4, Math.max(...X)), Math.min(tavan + .4, Math.max(...Y)), o.b); if (!F.intersectsBox(KT)) break; S.add(o.id); } }
+  return S;
+}

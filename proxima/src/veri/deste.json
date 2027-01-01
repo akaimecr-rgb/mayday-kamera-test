@@ -1,0 +1,14 @@
+{
+  "hayvan": ["inek", "maymun", "tavuk", "kedi", "kopek"],
+  "hayvanSay": 2, "bolgeSay": 4, "olaySay": [10, 12], "huySay": [4, 5], "sakinEnCok": 2,
+  "kusur": {
+    "gevsek": {"ara": [85, 130], "sure": 6}, "sizinti": {"art": 0.62, "azal": 1.5}, "ters_pano": {}, "hassas": {"sure": 0.5},
+    "sicak_motor": {"kat": 1.3}, "agir_kapi": {"hiz": 0.45}, "zayif_pil": {"enCok": 60}, "gicirti": {"ara": [110, 160], "ses": 0.55}
+  },
+  "huy": {
+    "asci": {"is": ["kahve"]}, "tamirci": {"is": ["onar"]}, "kacak": {"is": ["hava_kilidi"], "hiz": 1.35}, "kilitci": {"is": ["ahir_kapi", "hava_kilidi"]},
+    "kaptan": {"is": ["motor_kol"]}, "elektrikci": {"is": ["pano"]}, "dugmeci": {"is": ["reaktor"]}, "hirsiz": {"is": ["cal"]},
+    "horlayan": {"horla": 1}, "hafif": {"uyan": 2}, "agir": {"uyan": 0.25, "hiz": 0.7}, "yorulmaz": {"isEnCok": 99, "hiz": 1.25}
+  },
+  "yipranma": ["panel", "pil", "oksijen", "sogutma", "reaktor", "kapi", "motor"]
+}

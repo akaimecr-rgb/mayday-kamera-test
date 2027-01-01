@@ -1,0 +1,72 @@
+{
+ "aciklama": "metre ve saniye; klipler yerinde oynar, oyun koku bu hizla ilerletir. Yuz +Z.",
+ "klipler": {
+  "idle": {
+   "sure": 4.0,
+   "dongu": true
+  },
+  "chew": {
+   "sure": 3.2,
+   "dongu": true
+  },
+  "walk": {
+   "sure": 1.2,
+   "dongu": true,
+   "ilerleme": 0.74,
+   "hiz": 0.6167
+  },
+  "trot": {
+   "sure": 0.6,
+   "dongu": true,
+   "ilerleme": 0.98,
+   "hiz": 1.6333
+  },
+  "eat_panel": {
+   "sure": 5.0,
+   "dongu": false,
+   "panel_uzakligi": 1.289,
+   "panel_yuksekligi": 0.71,
+   "isirma": 1.05,
+   "kopma": 2.66,
+   "not_": "Kok, panel yuzeyinden panel_uzakligi kadar geride ve panele donuk durur. Kablolar isirmadan once gizlidir (kemik olcegi), kopma aninda sistemi kapat."
+  },
+  "pull_back": {
+   "sure": 2.4,
+   "dongu": true,
+   "kablo_ucu": [
+    0,
+    1.06,
+    1.86
+   ],
+   "not_": "Kablonun gergin ucu (kemik KabloUc) kokten 1.86 m onde; ceken murettebatin eli buraya gelir."
+  },
+  "float": {
+   "sure": 4.8,
+   "dongu": true
+  },
+  "moo": {
+   "sure": 2.4,
+   "dongu": false
+  },
+  "look_camera": {
+   "sure": 4.0,
+   "dongu": false,
+   "kamera_acisi": 54,
+   "not_": "Bas kendi soluna (+X) 54 derece doner ve oyle kalir; kamera orada olmali. Diger yan icin modeli aynala."
+  },
+  "lie": {
+   "sure": 4.0,
+   "dongu": true
+  }
+ },
+ "morflar": {
+  "yari_kapali": "bombos bakis; klipler 0.9 tutar",
+  "cene": "agiz acma (Cene kemigi de var)"
+ },
+ "bosluklar": [
+  "Bas",
+  "Agiz",
+  "KabloUc"
+ ],
+ "gizlenebilir": "KabloDemeti"
+}

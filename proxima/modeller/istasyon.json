@@ -1,0 +1,1179 @@
+{
+"surum": 1,
+"eksen": "glTF: +Y yukarı, metre; gemi içiyle aynı koordinat. kutular eksene paralel: merkez + yari; \"hareketli\" kutu o düğüm açılınca kalkar.",
+"sira": [
+{
+"no": 1,
+"is": "Pano_kontrol",
+"yer": "Yer_pano",
+"cizgi": "krem"
+},
+{
+"no": 2,
+"is": "Hortum_yakit -> Yuva_yakit_2, sonra Vana_yakit",
+"yer": "Yer_hortum",
+"cizgi": "turuncu"
+},
+{
+"no": 3,
+"is": "Kablo_* -> Yuva_*",
+"yer": "Yer_kablo_mavi",
+"cizgi": "kırmızı+mavi+sarı"
+},
+{
+"no": 4,
+"is": "Dolap_giysi_*, Tablet",
+"yer": "Yer_dolap_1",
+"cizgi": "petrol"
+},
+{
+"no": 5,
+"is": "Kapi_salon -> Kopru_tunel",
+"yer": "Yer_kapi_salon",
+"cizgi": "hardal"
+}
+],
+"baslangic": "Yer_baslangic",
+"yakit": {
+"dogru_yuva": "Yuva_yakit_2",
+"isaretler": {
+"Yuva_yakit_1": "Yakit_isaret_foul",
+"Yuva_yakit_2": "Yakit_isaret_fuel",
+"Yuva_yakit_3": "Yakit_isaret_full"
+},
+"karistir": "Yakit_isaret_* düğümlerinin position.z değerlerini kendi aralarında değiştir: etiket, renkli boru, sızıntı birlikte taşınır; doğru yuva Yakit_isaret_fuel nerede ise orası.",
+"saka": "Etiketler FUEL / FULL / FOUL; ortaları soyulmuş. Çözüm: turuncu boru + üstteki TO SHIP levhası + yeşil ışık."
+},
+"fis": {
+"takma": "Hortum_yakit ve Kablo_* düğümünün +Z ucu yuvaya girer; dünya dönüşümünü Yuva_*_tak boşundan kopyala",
+"hortum": {
+"yaricap": 0.058,
+"renk": "#2a2c2c",
+"cikis": "Hortum_cikis",
+"kuyruk_yerel": [
+0,
+0,
+-0.45
+]
+},
+"kablo": {
+"yaricap": 0.036,
+"renk": {
+"kirmizi": "#c4322a",
+"mavi": "#2c62b0",
+"sari": "#e8c23a"
+},
+"cikis": "Kablo_*_cikis",
+"kuyruk_yerel": [
+0,
+0,
+-0.3
+]
+},
+"bos": "Hortum_yakit_bos ve Kablo_*_bos: yerdeki duran hortum/kablo; alınınca gizle, yerine cikis -> kuyruk arası boru çiz"
+},
+"dugumler": {
+"Vana_yakit": "yerel Z ekseninde döner (rotateZ)",
+"Pompa_ibre": "yerel rotation.z: +2.356 = 0, 0 = orta (OK), -2.356 = en çok",
+"Dolap_giysi_N_kapak": "menteşe kökte; açmak: rotation.y = -1.9",
+"Giysi_N, Kask_N": "dolabın içinde; giyince gizle",
+"Kapi_salon": "yukarı kayar: position.y += 2.45",
+"Kapi_giris": "kepenk: position.y += 2.9 ya da scale.y",
+"Tablet, Tablet_2..4": "36x27x5 cm; kök merkez, +Z ekran, +Y üst; elde tutmak için tek nesne",
+"Koltuk_1..4": "kök zeminde, +Z oturanın baktığı yön; konumları geminin geçidi için ÖNERİ (burna bakar, x -1..1 koridoru ve hava kilidi önü açık); gemi_ic gizliyken bunları da gizle",
+"Duman_1..8": "saydam kart, istasyona dönük; yavaşça rotateZ + yukarı kaydır",
+"Alarm_1..4": "kırmızı tepe lambası"
+},
+"ekranlar": {
+"not_": "Malzemenin map ve emissiveMap alanına CanvasTexture tak (flipY=false, SRGBColorSpace). UV 0-1, dokuda örnek görüntü var.",
+"EkranSayac": {
+"oran": [
+1024,
+320
+]
+},
+"EkranPano": {
+"oran": [
+512,
+640
+]
+},
+"EkranTablet": {
+"oran": [
+640,
+448
+]
+},
+"EkranPompa": {
+"oran": [
+512,
+256
+]
+}
+},
+"gemi_dis": {
+"konum": [
+-2.3,
+-3.7817,
+26.0698
+],
+"donus_xyz_rad": [
+0.17453,
+0,
+0
+],
+"olcek": 1,
+"halka_rotation_z": 0.31416,
+"gizle": [
+"Kalkan",
+"Motor_alev",
+"Panel_G_01",
+"Panel_G_02",
+"Panel_G_03",
+"Panel_G_04",
+"Panel_G_05",
+"Panel_G_06",
+"Panel_G_07",
+"Panel_G_08"
+],
+"not_": "Paneller rampada katlı sayılır (sağdakiler istasyona girer), yörüngede açılır. Halka bu açıda durursa ince kısmı salonun önünden geçer. Kalkışta gemi yerel -Z yönünde kayar. İstasyondayken gemi_ic kabuğunu gizle; Kapi_dis açılırken göster.",
+"gunes": {
+"yon": [
+-0.6215,
+0.2205,
+-0.7518
+],
+"renk": "#ff7a3a",
+"siddet": 4
+},
+"ortam": {
+"renk": "#5a3a48",
+"siddet": 1.2
+}
+},
+"dis": {
+"uzak_duzlem": 1700,
+"not_": "Rampa_dis ışıksız malzeme (köşe rengine ışık ve pus pişik). Sis varsa bu düğümlerde material.fog=false.",
+"ici_isik": {
+"camdan_kizil": {
+"konum": [
+32,
+3.6,
+-15.5
+],
+"hedef": [
+32,
+0.5,
+-4
+],
+"renk": "#ff5a24",
+"siddet": 1.2
+}
+}
+},
+"lambalar": [
+{
+"dugum": "Lamba_salon_01",
+"konum": [
+20.35,
+2.15,
+-11.9
+],
+"renk": "#FFB054",
+"siddet": 1.1,
+"oncelik": 1,
+"tip": "duvar"
+},
+{
+"dugum": "Lamba_salon_02",
+"konum": [
+20.35,
+2.15,
+-8.7
+],
+"renk": "#FFB054",
+"siddet": 1.1,
+"oncelik": 2,
+"tip": "duvar"
+},
+{
+"dugum": "Lamba_salon_03",
+"konum": [
+28.5,
+2.7,
+11.65
+],
+"renk": "#FFB054",
+"siddet": 1.1,
+"oncelik": 1,
+"tip": "duvar"
+},
+{
+"dugum": "Lamba_salon_04",
+"konum": [
+31.5,
+2.7,
+11.65
+],
+"renk": "#FFB054",
+"siddet": 1.1,
+"oncelik": 2,
+"tip": "duvar"
+},
+{
+"dugum": "Lamba_salon_05",
+"konum": [
+37.7,
+2.3,
+11.65
+],
+"renk": "#FFB054",
+"siddet": 1.0,
+"oncelik": 2,
+"tip": "duvar"
+},
+{
+"dugum": "Lamba_salon_06",
+"konum": [
+20.35,
+3.0,
+4.75
+],
+"renk": "#FFB054",
+"siddet": 1.2,
+"oncelik": 1,
+"tip": "duvar"
+},
+{
+"dugum": "Lamba_salon_07",
+"konum": [
+20.35,
+3.0,
+7.55
+],
+"renk": "#FFB054",
+"siddet": 1.2,
+"oncelik": 3,
+"tip": "duvar"
+},
+{
+"dugum": "Lamba_salon_08",
+"konum": [
+20.35,
+2.35,
+2.05
+],
+"renk": "#FFB054",
+"siddet": 1.3,
+"oncelik": 1,
+"tip": "duvar"
+},
+{
+"dugum": "Lamba_salon_09",
+"konum": [
+20.56,
+1.95,
+-3.62
+],
+"renk": "#FFB054",
+"siddet": 1.3,
+"oncelik": 1,
+"tip": "duvar"
+},
+{
+"dugum": "Lamba_salon_10",
+"konum": [
+20.56,
+1.95,
+-0.38
+],
+"renk": "#FFB054",
+"siddet": 1.3,
+"oncelik": 2,
+"tip": "duvar"
+},
+{
+"dugum": "Alarm_1",
+"konum": [
+20.19,
+3.16,
+-3.45
+],
+"renk": "#FF2A1A",
+"siddet": 1.4,
+"oncelik": 2,
+"tip": "alarm"
+},
+{
+"dugum": "Alarm_2",
+"konum": [
+20.19,
+3.16,
+-0.55
+],
+"renk": "#FF2A1A",
+"siddet": 1.4,
+"oncelik": 2,
+"tip": "alarm"
+},
+{
+"dugum": "Lamba_salon_11",
+"konum": [
+43.44,
+2.4,
+3.75
+],
+"renk": "#FFB054",
+"siddet": 1.1,
+"oncelik": 2,
+"tip": "duvar"
+},
+{
+"dugum": "Alarm_3",
+"konum": [
+43.61,
+3.46,
+6.0
+],
+"renk": "#FF2A1A",
+"siddet": 1.4,
+"oncelik": 2,
+"tip": "alarm"
+},
+{
+"dugum": "Lamba_salon_12",
+"konum": [
+43.65,
+2.75,
+-11.6
+],
+"renk": "#FFB054",
+"siddet": 1.1,
+"oncelik": 2,
+"tip": "duvar"
+},
+{
+"dugum": "Lamba_salon_13",
+"konum": [
+26.0,
+4.32,
+-7.2
+],
+"renk": "#FFB054",
+"siddet": 2.4,
+"oncelik": 1,
+"tip": "sarkit"
+},
+{
+"dugum": "Lamba_salon_14",
+"konum": [
+34.2,
+4.32,
+-9.4
+],
+"renk": "#FFB054",
+"siddet": 2.4,
+"oncelik": 2,
+"tip": "sarkit",
+"titrek": true
+},
+{
+"dugum": "Lamba_salon_15",
+"konum": [
+41.43,
+4.32,
+-8.0
+],
+"renk": "#FFB054",
+"siddet": 0,
+"oncelik": 3,
+"tip": "sarkit",
+"sonuk": true
+},
+{
+"dugum": "Lamba_salon_16",
+"konum": [
+27.4,
+4.32,
+1.0
+],
+"renk": "#FFB054",
+"siddet": 2.4,
+"oncelik": 1,
+"tip": "sarkit"
+},
+{
+"dugum": "Lamba_salon_17",
+"konum": [
+37.6,
+4.32,
+1.6
+],
+"renk": "#FFB054",
+"siddet": 2.4,
+"oncelik": 1,
+"tip": "sarkit"
+},
+{
+"dugum": "Lamba_salon_18",
+"konum": [
+26.58,
+4.32,
+7.6
+],
+"renk": "#FFB054",
+"siddet": 2.4,
+"oncelik": 2,
+"tip": "sarkit",
+"titrek": true
+},
+{
+"dugum": "Lamba_salon_19",
+"konum": [
+34.0,
+4.32,
+6.6
+],
+"renk": "#FFB054",
+"siddet": 2.4,
+"oncelik": 1,
+"tip": "sarkit"
+},
+{
+"dugum": "Lamba_salon_20",
+"konum": [
+41.4,
+4.32,
+6.4
+],
+"renk": "#FFB054",
+"siddet": 2.4,
+"oncelik": 1,
+"tip": "sarkit"
+},
+{
+"dugum": "Alarm_4",
+"konum": [
+24.0,
+2.71,
+-13.57
+],
+"renk": "#FF2A1A",
+"siddet": 1.4,
+"oncelik": 2,
+"tip": "alarm"
+},
+{
+"dugum": "Lamba_salon_21",
+"konum": [
+43.65,
+2.6,
+-2.9
+],
+"renk": "#FFB054",
+"siddet": 1.0,
+"oncelik": 3,
+"tip": "duvar"
+},
+{
+"dugum": "Lamba_tunel_01",
+"konum": [
+10.4,
+2.2,
+-2.0
+],
+"renk": "#FFB054",
+"siddet": 1.2,
+"oncelik": 1,
+"tip": "duvar"
+},
+{
+"dugum": "Lamba_tunel_02",
+"konum": [
+17.6,
+2.2,
+-2.0
+],
+"renk": "#FFB054",
+"siddet": 1.2,
+"oncelik": 1,
+"tip": "duvar",
+"titrek": true
+}
+],
+"lamba_not": "konum = ışık kaynağının yeri; oncelik 1 en önemli (en çok 8-10 gerçek ışık yeter), titrek: sönmeye başlayan, sonuk: yanmıyor",
+"yerler": [
+"Yer_yuva_yakit_1",
+"Yer_yuva_yakit_2",
+"Yer_yuva_yakit_3",
+"Yer_vana_yakit",
+"Yer_pompa",
+"Yer_hortum",
+"Yer_yuva_kirmizi",
+"Yer_kablo_kirmizi",
+"Yer_yuva_mavi",
+"Yer_kablo_mavi",
+"Yer_yuva_sari",
+"Yer_kablo_sari",
+"Yer_dolap_1",
+"Yer_dolap_2",
+"Yer_dolap_3",
+"Yer_dolap_4",
+"Yer_tablet",
+"Yer_kapi_salon",
+"Yer_tunel",
+"Yer_baslangic",
+"Yer_pano",
+"Yer_masa_1",
+"Yer_masa_2",
+"Yer_kahve"
+],
+"kutular": [
+{
+"ad": "zemin",
+"oda": "salon",
+"merkez": [
+32.0,
+-0.15,
+-1.0
+],
+"yari": [
+12.0,
+0.15,
+13.0
+]
+},
+{
+"ad": "tavan",
+"oda": "salon",
+"merkez": [
+32.0,
+7.15,
+-1.0
+],
+"yari": [
+12.0,
+0.15,
+13.0
+]
+},
+{
+"ad": "duvar_kuzey",
+"oda": "salon",
+"merkez": [
+32.0,
+3.5,
+-14.05
+],
+"yari": [
+12.0,
+3.5,
+0.3
+]
+},
+{
+"ad": "duvar_guney",
+"oda": "salon",
+"merkez": [
+32.0,
+3.5,
+12.05
+],
+"yari": [
+12.0,
+3.5,
+0.3
+]
+},
+{
+"ad": "duvar_dogu",
+"oda": "salon",
+"merkez": [
+44.05,
+3.5,
+-5.05
+],
+"yari": [
+0.3,
+3.5,
+8.95
+]
+},
+{
+"ad": "duvar_dogu",
+"oda": "salon",
+"merkez": [
+44.05,
+3.5,
+10.05
+],
+"yari": [
+0.3,
+3.5,
+1.95
+]
+},
+{
+"ad": "duvar_dogu_ust",
+"oda": "salon",
+"merkez": [
+44.05,
+5.05,
+6.0
+],
+"yari": [
+0.3,
+1.95,
+2.1
+]
+},
+{
+"ad": "duvar_bati",
+"oda": "salon",
+"merkez": [
+19.95,
+3.5,
+-8.5
+],
+"yari": [
+0.3,
+3.5,
+5.5
+]
+},
+{
+"ad": "duvar_bati",
+"oda": "salon",
+"merkez": [
+19.95,
+3.5,
+5.5
+],
+"yari": [
+0.3,
+3.5,
+6.5
+]
+},
+{
+"ad": "duvar_bati_ust",
+"oda": "salon",
+"merkez": [
+19.95,
+4.7,
+-2.0
+],
+"yari": [
+0.3,
+2.3,
+1.0
+]
+},
+{
+"ad": "makara",
+"oda": "salon",
+"merkez": [
+26.4,
+0.675,
+-11.6
+],
+"yari": [
+0.7,
+0.675,
+0.6
+]
+},
+{
+"ad": "hortum_ayak",
+"oda": "salon",
+"merkez": [
+25.35,
+0.45,
+-10.55
+],
+"yari": [
+0.2,
+0.45,
+0.2
+]
+},
+{
+"ad": "yakit_duvar",
+"oda": "salon",
+"merkez": [
+20.3,
+1.0,
+-11.2
+],
+"yari": [
+0.3,
+1.0,
+2.2
+]
+},
+{
+"ad": "pompa",
+"oda": "salon",
+"merkez": [
+20.2,
+1.05,
+-7.45
+],
+"yari": [
+0.2,
+1.05,
+0.55
+]
+},
+{
+"ad": "vana",
+"oda": "salon",
+"merkez": [
+20.325,
+1.5,
+-5.7
+],
+"yari": [
+0.325,
+1.5,
+0.3
+]
+},
+{
+"ad": "kablo_makaralari",
+"oda": "salon",
+"merkez": [
+37.7,
+0.475,
+11.25
+],
+"yari": [
+1.5,
+0.475,
+0.5
+]
+},
+{
+"ad": "guc_panosu",
+"oda": "salon",
+"merkez": [
+30.0,
+1.2,
+11.8
+],
+"yari": [
+1.65,
+1.2,
+0.2
+]
+},
+{
+"ad": "dolaplar",
+"oda": "salon",
+"merkez": [
+20.375,
+1.15,
+6.15
+],
+"yari": [
+0.375,
+1.15,
+1.95
+]
+},
+{
+"ad": "tablet_raf",
+"oda": "salon",
+"merkez": [
+20.3,
+0.5,
+2.05
+],
+"yari": [
+0.3,
+0.5,
+1.15
+]
+},
+{
+"ad": "kapi_salon",
+"oda": "salon",
+"merkez": [
+19.9,
+1.2,
+-2.0
+],
+"yari": [
+0.1,
+1.2,
+1.0
+],
+"hareketli": "Kapi_salon"
+},
+{
+"ad": "kapi_giris",
+"oda": "salon",
+"merkez": [
+44.15,
+1.55,
+6.0
+],
+"yari": [
+0.15,
+1.55,
+2.0
+],
+"hareketli": "Kapi_giris"
+},
+{
+"ad": "pano",
+"oda": "salon",
+"merkez": [
+37.7,
+0.975,
+3.0
+],
+"yari": [
+0.35,
+0.975,
+0.55
+]
+},
+{
+"ad": "masa",
+"oda": "salon",
+"merkez": [
+30.0,
+0.45,
+-13.125
+],
+"yari": [
+1.6,
+0.45,
+0.625
+]
+},
+{
+"ad": "masa",
+"oda": "salon",
+"merkez": [
+34.1,
+0.45,
+-13.125
+],
+"yari": [
+1.6,
+0.45,
+0.625
+]
+},
+{
+"ad": "koltuk_devrik",
+"oda": "salon",
+"merkez": [
+29.0,
+0.35,
+-10.95
+],
+"yari": [
+0.6,
+0.35,
+0.75
+]
+},
+{
+"ad": "koltuk",
+"oda": "salon",
+"merkez": [
+34.6,
+0.5,
+-11.8
+],
+"yari": [
+0.4,
+0.5,
+0.4
+]
+},
+{
+"ad": "kahve",
+"oda": "salon",
+"merkez": [
+43.525,
+0.5,
+-11.8
+],
+"yari": [
+0.475,
+0.5,
+1.7
+]
+},
+{
+"ad": "sira",
+"oda": "salon",
+"merkez": [
+36.6,
+0.475,
+-7.95
+],
+"yari": [
+1.3,
+0.475,
+0.75
+]
+},
+{
+"ad": "sira_devrik",
+"oda": "salon",
+"merkez": [
+40.7,
+0.31,
+-5.25
+],
+"yari": [
+0.7,
+0.31,
+1.35
+]
+},
+{
+"ad": "sira",
+"oda": "salon",
+"merkez": [
+33.6,
+0.475,
+11.0
+],
+"yari": [
+1.3,
+0.475,
+0.4
+]
+},
+{
+"ad": "bavullar",
+"oda": "salon",
+"merkez": [
+40.95,
+0.4,
+-1.2
+],
+"yari": [
+0.95,
+0.4,
+1.0
+]
+},
+{
+"ad": "bavul_acik",
+"oda": "salon",
+"merkez": [
+34.2,
+0.2,
+-5.0
+],
+"yari": [
+0.5,
+0.2,
+0.5
+]
+},
+{
+"ad": "bavullar",
+"oda": "salon",
+"merkez": [
+26.9,
+0.3,
+5.4
+],
+"yari": [
+0.7,
+0.3,
+0.8
+]
+},
+{
+"ad": "bavullar",
+"oda": "salon",
+"merkez": [
+43.175,
+0.6,
+9.8
+],
+"yari": [
+0.575,
+0.6,
+0.8
+]
+},
+{
+"ad": "araba",
+"oda": "salon",
+"merkez": [
+40.95,
+0.55,
+10.5
+],
+"yari": [
+0.9,
+0.55,
+0.5
+]
+},
+{
+"ad": "kasa",
+"oda": "salon",
+"merkez": [
+24.2,
+0.325,
+9.4
+],
+"yari": [
+0.5,
+0.325,
+0.4
+]
+},
+{
+"ad": "sandik",
+"oda": "salon",
+"merkez": [
+21.45,
+0.5,
+10.9
+],
+"yari": [
+1.05,
+0.5,
+0.7
+]
+},
+{
+"ad": "varil",
+"oda": "salon",
+"merkez": [
+27.675,
+0.45,
+-13.325
+],
+"yari": [
+0.625,
+0.45,
+0.425
+]
+},
+{
+"ad": "zemin",
+"oda": "tunel",
+"merkez": [
+14.15,
+-0.15,
+-2.0
+],
+"yari": [
+5.85,
+0.15,
+1.4
+]
+},
+{
+"ad": "tavan",
+"oda": "tunel",
+"merkez": [
+14.0,
+2.75,
+-2.0
+],
+"yari": [
+5.7,
+0.15,
+1.4
+]
+},
+{
+"ad": "yan",
+"oda": "tunel",
+"merkez": [
+14.0,
+1.3,
+-3.535
+],
+"yari": [
+5.7,
+1.3,
+0.215
+]
+},
+{
+"ad": "yan",
+"oda": "tunel",
+"merkez": [
+14.0,
+1.3,
+-0.465
+],
+"yari": [
+5.7,
+1.3,
+0.215
+]
+},
+{
+"ad": "agiz",
+"oda": "tunel",
+"merkez": [
+8.25,
+1.3,
+-3.175
+],
+"yari": [
+0.25,
+1.3,
+0.225
+]
+},
+{
+"ad": "agiz",
+"oda": "tunel",
+"merkez": [
+8.25,
+1.3,
+-0.825
+],
+"yari": [
+0.25,
+1.3,
+0.225
+]
+},
+{
+"ad": "agiz",
+"oda": "tunel",
+"merkez": [
+19.75,
+1.3,
+-3.2
+],
+"yari": [
+0.25,
+1.3,
+0.2
+]
+},
+{
+"ad": "agiz",
+"oda": "tunel",
+"merkez": [
+19.75,
+1.3,
+-0.8
+],
+"yari": [
+0.25,
+1.3,
+0.2
+]
+}
+]
+}

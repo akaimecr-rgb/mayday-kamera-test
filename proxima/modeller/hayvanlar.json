@@ -1,0 +1,428 @@
+{
+ "aciklama": "Metre, saniye, oyun ekseni (+Y yukari, yuz +Z). Klipler yerinde oynar; oyun koku hiz ile ilerletir (timeScale = istenen_hiz/hiz). dongu=false klipler bir kez oynar ve son pozda durur. held: kok = tasiyanin gogus onu noktasi (murettebat kokunden 0, 0.62, 0.52), ayni yone bakar.",
+ "maymun": {
+  "boy": 0.78,
+  "bosluklar": [
+   "El_R",
+   "El_L",
+   "Bas"
+  ],
+  "morflar": [
+   "kirp",
+   "agiz_ac",
+   "saskin",
+   "bak_sol",
+   "bak_sag",
+   "siritma",
+   "dil"
+  ],
+  "klipler": {
+   "idle": {
+    "sure": 4.0,
+    "dongu": true,
+    "ilerleme": 0
+   },
+   "walk": {
+    "sure": 0.833,
+    "dongu": true,
+    "ilerleme": 0.225,
+    "hiz": 0.27
+   },
+   "run": {
+    "sure": 0.433,
+    "dongu": true,
+    "ilerleme": 0.8,
+    "hiz": 1.846
+   },
+   "sneak": {
+    "sure": 1.5,
+    "dongu": true,
+    "ilerleme": 0.235,
+    "hiz": 0.157
+   },
+   "steal": {
+    "sure": 1.9,
+    "dongu": false,
+    "ilerleme": 0,
+    "kapma": 0.86,
+    "nesne": [
+     0.0,
+     0.206,
+     0.438
+    ],
+    "gogus": [
+     0.0,
+     0.326,
+     0.119
+    ],
+    "not_": "kapma aninda nesne iki elin ortasina baglanir, sonra gogse gelir; bitince run_carry"
+   },
+   "run_carry": {
+    "sure": 0.8,
+    "dongu": true,
+    "ilerleme": 1.0,
+    "hiz": 1.25,
+    "nesne": [
+     0.012,
+     0.314,
+     0.175
+    ],
+    "not_": "0,24-0,52 sn arasi sola, arkaya bakip siritir"
+   },
+   "press_button": {
+    "sure": 2.2,
+    "dongu": false,
+    "ilerleme": 0,
+    "basma": 1.36,
+    "dugme": [
+     -0.06,
+     0.455,
+     0.35
+    ],
+    "not_": "sag el; basarken dugmeye bakmaz"
+   },
+   "taunt": {
+    "sure": 3.6,
+    "dongu": true,
+    "ilerleme": 0,
+    "not_": "0-1,6 sn dil ve kulak, 1,9-3,1 sn arkasini donup popo sallar"
+   },
+   "trade": {
+    "sure": 2.4,
+    "dongu": true,
+    "ilerleme": 0,
+    "nesne": [
+     -0.007,
+     0.327,
+     0.362
+    ],
+    "not_": "nesne El_R; 1,1-1,6 sn arasi geri ceker"
+   },
+   "hang": {
+    "sure": 3.0,
+    "dongu": true,
+    "ilerleme": 0,
+    "not_": "kok = sol elin tuttugu nokta, govde altinda sallanir"
+   },
+   "panic": {
+    "sure": 0.733,
+    "dongu": true,
+    "ilerleme": 0
+   },
+   "float": {
+    "sure": 4.8,
+    "dongu": true,
+    "ilerleme": 0
+   },
+   "held": {
+    "sure": 3.2,
+    "dongu": true,
+    "ilerleme": 0
+   },
+   "sleep": {
+    "sure": 4.0,
+    "dongu": true,
+    "ilerleme": 0
+   }
+  }
+ },
+ "kopek": {
+  "boy": 0.76,
+  "omuz": 0.5,
+  "bosluklar": [
+   "Agiz",
+   "Bas"
+  ],
+  "morflar": [
+   "kirp",
+   "agiz_ac",
+   "saskin",
+   "bak_sol",
+   "bak_sag",
+   "dil",
+   "uzgun"
+  ],
+  "klipler": {
+   "idle": {
+    "sure": 3.6,
+    "dongu": true,
+    "ilerleme": 0
+   },
+   "walk": {
+    "sure": 0.667,
+    "dongu": true,
+    "ilerleme": 0.42,
+    "hiz": 0.63
+   },
+   "run": {
+    "sure": 0.4,
+    "dongu": true,
+    "ilerleme": 1.1,
+    "hiz": 2.75
+   },
+   "carry_run": {
+    "sure": 0.4,
+    "dongu": true,
+    "ilerleme": 1.1,
+    "hiz": 2.75,
+    "not_": "nesne Agiz bosluguna baglanir"
+   },
+   "sit": {
+    "sure": 3.2,
+    "dongu": true,
+    "ilerleme": 0
+   },
+   "bark": {
+    "sure": 1.3,
+    "dongu": false,
+    "ilerleme": 0,
+    "ses": [
+     0.22,
+     0.58
+    ]
+   },
+   "point": {
+    "sure": 4.0,
+    "dongu": true,
+    "ilerleme": 0,
+    "not_": "0,3-1,7 sn arizayi gosterir (tam +Z yonu), 1,9-2,8 sn soluna, oyuncuya bakar"
+   },
+   "beg": {
+    "sure": 2.4,
+    "dongu": true,
+    "ilerleme": 0
+   },
+   "panic": {
+    "sure": 0.6,
+    "dongu": true,
+    "ilerleme": 0
+   },
+   "float": {
+    "sure": 4.8,
+    "dongu": true,
+    "ilerleme": 0
+   },
+   "held": {
+    "sure": 2.4,
+    "dongu": true,
+    "ilerleme": 0,
+    "not_": "yan tasinir: burnu tasiyanin soluna (+X) bakar, eller karnin altinda"
+   },
+   "sleep": {
+    "sure": 4.0,
+    "dongu": true,
+    "ilerleme": 0
+   }
+  }
+ },
+ "kedi": {
+  "boy": 0.52,
+  "omuz": 0.32,
+  "bosluklar": [
+   "Bas"
+  ],
+  "morflar": [
+   "kirp",
+   "agiz_ac",
+   "saskin",
+   "bak_sol",
+   "bak_sag",
+   "hirla"
+  ],
+  "klipler": {
+   "idle": {
+    "sure": 5.0,
+    "dongu": true,
+    "ilerleme": 0
+   },
+   "walk": {
+    "sure": 0.8,
+    "dongu": true,
+    "ilerleme": 0.26,
+    "hiz": 0.325
+   },
+   "run": {
+    "sure": 0.367,
+    "dongu": true,
+    "ilerleme": 0.8,
+    "hiz": 2.182
+   },
+   "sit": {
+    "sure": 5.0,
+    "dongu": true,
+    "ilerleme": 0
+   },
+   "push_item": {
+    "sure": 5.2,
+    "dongu": false,
+    "ilerleme": 0,
+    "esya": [
+     -0.04,
+     0.03,
+     0.245
+    ],
+    "itme": [
+     [
+      0,
+      0
+     ],
+     [
+      0.8,
+      0
+     ],
+     [
+      0.9,
+      0.012
+     ],
+     [
+      1.62,
+      0.012
+     ],
+     [
+      1.72,
+      0.03
+     ],
+     [
+      2.5,
+      0.03
+     ],
+     [
+      3.1,
+      0.082
+     ],
+     [
+      3.16,
+      0.09
+     ]
+    ],
+    "dusme": 3.16,
+    "not_": "kedi masanin ustunde; esya merkezi baslangicta esya noktasinda (yaricap ~3 cm), itme = [an, +Z yonunde aldigi yol]; masa kenari z=0.30. Kedi soluna (+X tarafina) bakar: oyuncu orada olmali."
+   },
+   "loaf": {
+    "sure": 5.0,
+    "dongu": true,
+    "ilerleme": 0,
+    "not_": "sicak panele yuzustu yayilir"
+   },
+   "hiss": {
+    "sure": 1.7,
+    "dongu": false,
+    "ilerleme": 0
+   },
+   "scratch": {
+    "sure": 0.833,
+    "dongu": true,
+    "ilerleme": 0,
+    "yuzey_z": 0.245,
+    "not_": "tirmaladigi dikey yuzey kokten bu kadar onde"
+   },
+   "panic": {
+    "sure": 0.7,
+    "dongu": true,
+    "ilerleme": 0
+   },
+   "float": {
+    "sure": 7.0,
+    "dongu": true,
+    "ilerleme": 0
+   },
+   "held": {
+    "sure": 3.6,
+    "dongu": true,
+    "ilerleme": 0,
+    "not_": "koltuk altindan tutulur, govdesi asagi sarkar"
+   },
+   "sleep": {
+    "sure": 5.0,
+    "dongu": true,
+    "ilerleme": 0
+   }
+  }
+ },
+ "tavuk": {
+  "boy": 0.38,
+  "bosluklar": [
+   "Bas"
+  ],
+  "morflar": [
+   "kirp",
+   "agiz_ac",
+   "saskin"
+  ],
+  "klipler": {
+   "idle": {
+    "sure": 4.8,
+    "dongu": true,
+    "ilerleme": 0
+   },
+   "walk": {
+    "sure": 0.7,
+    "dongu": true,
+    "ilerleme": 0.105,
+    "hiz": 0.15
+   },
+   "run": {
+    "sure": 0.3,
+    "dongu": true,
+    "ilerleme": 0.27,
+    "hiz": 0.9
+   },
+   "panic": {
+    "sure": 1.2,
+    "dongu": true,
+    "ilerleme": 0,
+    "not_": "kendi etrafinda 7,5 cm yaricapli tam tur; kok sabit"
+   },
+   "flap": {
+    "sure": 1.2,
+    "dongu": true,
+    "ilerleme": 0
+   },
+   "float": {
+    "sure": 6.0,
+    "dongu": true,
+    "ilerleme": 0,
+    "not_": "govde doner, bas dunyada sabit kalir"
+   },
+   "held": {
+    "sure": 3.2,
+    "dongu": true,
+    "ilerleme": 0
+   },
+   "sleep": {
+    "sure": 4.0,
+    "dongu": true,
+    "ilerleme": 0
+   },
+   "peck": {
+    "sure": 2.4,
+    "dongu": true,
+    "ilerleme": 0,
+    "gaga_yere": [
+     0.3,
+     0.48,
+     0.66,
+     0.84
+    ]
+   },
+   "lay_egg": {
+    "sure": 3.6,
+    "dongu": false,
+    "ilerleme": 0,
+    "yumurta": 1.82,
+    "yumurta_yeri": [
+     0,
+     0.03,
+     -0.075
+    ],
+    "not_": "yumurta bu anda belirir; 2,4-3,1 sn arasi donup bakar"
+   },
+   "squeeze": {
+    "sure": 3.2,
+    "dongu": true,
+    "ilerleme": 0,
+    "not_": "kok = menfezin ortasi (duvar yuzeyi); boyun ve bas +Z tarafinda, govde duvarin icinde kalir"
+   }
+  }
+ }
+}
