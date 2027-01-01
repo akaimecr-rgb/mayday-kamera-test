@@ -28,7 +28,7 @@ export function hayvanCiz(durum, dt, kamera) {
   yumurtalar(s); }
 
 function ciz(s, n, h, dt) {
-  const k = h.k, K = k.kok, o = typeof n.tas === 'number' ? s.oy[n.tas - 1] : null, bilgi = G.ol[n.tur]?.klipler ?? {}; let y = n.yon, sert = false;
+  const k = h.k, K = k.kok, o = typeof n.tas === 'number' ? s.oy[n.tas - 1] : null, bilgi = G.ol[n.tur]?.klipler ?? {}; let y = n.yon, sert = false; k.muaf = !!o && o.i === G.S.benI; /* kucağındaki silinmez */
   if (o) { const f = G.S.oyG?.[o.i]?.b?.kok, p = f?.visible ? f.position : a1.set(...o.p); y = o.govde; const F = G.S.fp; if (F?.acik && o.i === G.S.benI && F.kucakP) { y = (G.S.fpYaw ?? 0) + Math.PI + (n.tur === 'tavuk' ? .35 : 2.5); K.position.set(...F.kucakP); } else K.position.set(p.x + Math.sin(y) * TASI[1], p.y + TASI[0], p.z + Math.cos(y) * TASI[1]); sert = true; }
   else if (typeof n.tas === 'string') { const b = G.L.get(n.tas.slice(1)); if (b) { elNoktasi(b, a1, b.k.ad); if (b.k.tur === 'kopek') a1.y -= .1; K.position.copy(a1); y = b.k.kok.rotation.y; sert = true; } }
   else if (n.bin) { const b = n.bin === 'inek' ? G.S.inek?.kok : G.L.get(n.bin)?.k.kok; if (b) { y = b.rotation.y; const i = n.bin === 'inek', sur = i ? 0 : Math.abs(Math.sin(s.t * 9)) * .06; h.binT = Math.min(1, (h.binT ?? 0) + dt * 3); a1.set(b.position.x - Math.sin(y) * .08, b.position.y + (i ? SIRT.inek : SIRT.kopek) + sur + Math.sin(h.binT * Math.PI) * .4, b.position.z - Math.cos(y) * .08); K.position.lerp(a1, h.binT < 1 ? .3 : 1); sert = true; } }

@@ -14,6 +14,7 @@ import { disAdim, disEsya, savur } from './dis.js';
 import { gelisimTak, gelVar } from './gelisim.js';
 import { teslim } from './yuk.js';
 import { zincirEkle } from './zincir.js';
+import { tempoBak, tempoOlay } from './tempo.js';
 import { seraAc, seraBocek } from './sera.js';
 import { gezegeneCik, zemin } from './inis.js';
 import { hedef } from './hedef.js';
@@ -47,7 +48,7 @@ export class Oyun {
   /** Zaman burada yavaş, dışarıda hızlı: kara delikte kalan yaşlanır, fidan büyür. */
   yaslan(i, yil) { const o = this.s.oy[i]; if (!o) return; const e = Math.floor((o.yas ?? 0) / 10); o.yas = (o.yas ?? 0) + yil; if (Math.floor(o.yas / 10) > e) this.de('yaslandi', { i, yas: Math.round(o.yas) }); }
   /** Hayvan dışarı süzülür: içeridekinin kaydı durur, dışarıdaki hareketi eva modülü yürütür. */
-  hayvanDisari(id, p, v) { const s = this.s, g = this.h.v.dis.giris; if (s.disHayvan.some(h => h.id === id)) return false; const tur = id === 'inek' ? 'inek' : id.replace(/\d+$/, ''); if (id === 'inek') { if (s.inek.yok) return false; s.inek.disarida = true; s.inek.hal = 'dis'; for (const o of s.oy) o.cek = false; } else if (!this.hm?.hayvanDisi?.(this, id, true)) return false; s.disHayvan.push({ id, tur, p: p ?? [g[0] + 1.2, g[1] + 1, g[2]], v: v ?? [this.r.ara(.7, 1.4), this.r.ara(-.1, .3), this.r.ara(-.3, .3)] }); this.de('hayvan_disari', { id, tur }); this.mesaj('hd_' + tur); return true; }
+  hayvanDisari(id, p, v) { const s = this.s, g = this.h.v.dis.giris; if (s.disHayvan.some(h => h.id === id)) return false; const tur = id === 'inek' ? 'inek' : id.replace(/\d+$/, ''); if (id === 'inek') { if (s.inek.yok) return false; s.inek.disarida = true; s.inek.uzayda = 1; s.inek.yuz = s.inek.bic = null; s.inek.hal = 'dis'; for (const o of s.oy) o.cek = false; } else if (!this.hm?.hayvanDisi?.(this, id, true)) return false; s.disHayvan.push({ id, tur, p: p ?? [g[0] + 1.2, g[1] + 1, g[2]], v: v ?? [this.r.ara(.7, 1.4), this.r.ara(-.1, .3), this.r.ara(-.3, .3)] }); this.de('hayvan_disari', { id, tur }); this.mesaj('hd_' + tur); return true; }
   hayvanIceri(id) { const s = this.s, i = s.disHayvan.findIndex(h => h.id === id); if (i >= 0) s.disHayvan.splice(i, 1); const p = [3.2, 0, -2]; if (id === 'inek') { Object.assign(s.inek, { disarida: false, hal: 'saskin', t: 0, p, hedef: null }); s.inek.aclik = Math.max(s.inek.aclik, 50); } else this.hm?.hayvanDisi?.(this, id, false, p); this.de('hayvan_iceri', { id }); }
   /** Uzayda kaldı, geri gelmeyecek. */
   hayvanGitti(id) { const s = this.s; if (id === 'inek') { s.inek.yok = true; s.inek.disarida = false; suc(this, 'sen', 'inek_uzayda'); } else this.hm?.hayvanAtildi?.(this, (p, n) => n?.id === id); this.mesaj('hd_gitti', { k: 'hy_' + (id === 'inek' ? 'inek' : id.replace(/\d+$/, '')) }); }
@@ -58,7 +59,7 @@ export class Oyun {
   /** Ölü istasyonun imdat çağrısı: her hoparlörden çalar, uyuyan kaldırır. */
   cagri() { this.de('cagri', {}); this.mesaj('ter_cagri_o'); gurultu(this, [0, 0, 0], .3, 60, 'uzay'); yolcuKaldir(this, 'cagri'); }
   /** Olay `i` taşır: hangi oyuncu yaptı (0..3). `kim` ise suçlunun türüdür (sen/inek/yolcu/uzay). */
-  de(tip, x = {}) { this.olaylar.push(this.aktor != null && x.i === undefined ? { tip, ...x, i: this.aktor } : { tip, ...x }); if (this.olaylar.length > 400) this.olaylar.splice(0, 200); zincirEkle(this, this.olaylar.at(-1)); }
+  de(tip, x = {}) { this.olaylar.push(this.aktor != null && x.i === undefined ? { tip, ...x, i: this.aktor } : { tip, ...x }); if (this.olaylar.length > 400) this.olaylar.splice(0, 200); const e = this.olaylar.at(-1); zincirEkle(this, e); tempoOlay(this, e); }
   olayAl() { const L = this.olaylar; this.olaylar = []; return L; }
   mesaj(k, x) { this.de('mesaj', { k, x }); }
   yer(k) { const I = this.h.v.istasyonlar; return this.h.v.paneller[k] ?? I[k]?.p ?? this.h.v.dis.hedefler[k] ?? [0, 1, 0]; }
@@ -116,7 +117,7 @@ export class Oyun {
   sorunlar() { return sorunlar(this); } inekAgiz() { return inekAgiz(this.s.inek); }
   /** Bir sabit adım (1/60). girdiler[i] = {ileri,yan,dikey,kos,zipla,yaw,pitch,goz,bak,kullan,tut,firlat,kemer} */
   adim(dt, girdiler = []) {
-    const s = this.s; if (s.bitti) return; s.t += dt; s.bt += dt; const gv0 = s.govde; if ((s.baskiT = (s.baskiT ?? 0) - dt) <= 0) { s.baskiT = .5; const L = sorunlar(this); s.baski = L.filter(x => x.onem > 35).length; s.baskiL = s.baski; tabletAdim(this, dt, L); } else tabletAdim(this, dt); // baskı: kartopu freni
+    const s = this.s; if (s.bitti) return; s.t += dt; s.bt += dt; const gv0 = s.govde; if ((s.baskiT = (s.baskiT ?? 0) - dt) <= 0) { s.baskiT = .5; tempoBak(this, sorunlar(this)); const L = sorunlar(this); s.baski = L.filter(x => x.onem > 35).length; s.baskiL = s.baski; tabletAdim(this, dt, L); } else tabletAdim(this, dt); // baskı: kartopu freni
     s.oy.forEach((o, i) => { this.aktor = i; oyuncuAdim(this, o, girdiler[i] ?? {}, dt); }); this.aktor = null; if (s.bitti) return;
     for (const o of s.oy) if (o.yer === 'dis' && !(o.olu > 0)) { const e = o.hava; o.hava = Math.max(0, o.hava - dt); if (e >= 60 && o.hava < 60) this.de('hava_az', { i: o.i }); if (o.hava <= 0) { if (e > 0) suc(this, 'sen', 'hava_bitti', { i: o.i }); this.yarala(o, this.d.olum.giysiHavasiz * dt, 'hava'); } }
     if (s.evre === 'istasyon' || s.ist) istAdim(this, dt); if (s.kalkis) kalkisAdim(this, dt);

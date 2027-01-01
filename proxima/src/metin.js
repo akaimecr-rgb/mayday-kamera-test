@@ -60,5 +60,7 @@ let dil = 0;
 export const dilSec = d => { dil = d === 'tr' ? 1 : 0; }; export const dilAd = () => (dil ? 'tr' : 'en');
 const ADLAR = new Set(['k', 'oda', 'q']);
 const ham = k => M[k]?.[dil] ?? k;
-export function m(k, x = {}) { const s = M[k]; if (!s) return k; const y = s[dil].replace(/\{(\w+)\}/g, (_, a) => ADLAR.has(a) && x[a] != null ? ham(a === 'oda' && x[a] === 'kriyo' ? 'kriyo_oda' : x[a]) : x[a] ?? ''); return y ? y[0].toLocaleUpperCase(dil ? 'tr' : 'en') + y.slice(1) : y; }
+/** İngilizce tekil: "1 parts" → "1 part". */
+const TEK = /(^|[^\d.,])1 (parts|points|places|meals|seeds|bolts|seconds|years|cards|deaths|patches|people|times)\b/g, tekil = y => (dil ? y : y.replace(TEK, (_, a, w) => a + '1 ' + (w === 'people' ? 'person' : w === 'patches' ? 'patch' : w.slice(0, -1))));
+export function m(k, x = {}) { const s = M[k]; if (!s) return k; const y = tekil(s[dil].replace(/\{(\w+)\}/g, (_, a) => ADLAR.has(a) && x[a] != null ? ham(a === 'oda' && x[a] === 'kriyo' ? 'kriyo_oda' : x[a]) : x[a] ?? '')); return y ? y[0].toLocaleUpperCase(dil ? 'tr' : 'en') + y.slice(1) : y; }
 export const varMi = k => k in M; export const HEPSI = M;

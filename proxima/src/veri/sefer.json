@@ -1,48 +1,115 @@
 {
-  "aciklama": "Yolculuğun iskeleti: süreler ve ışık yılı. Duraklar rota.json, yenilikler gelisim.json, kartlar olay.json.",
-  "ly": {
-    "bas": 4.24,
-    "durak": [3.6, 2.98, 1.9, 1.28, 0.3],
-    "sap": 0.07,
-    "uyku": {"2": 0.45, "4": 0.45},
-    "inis": 0.02
-  },
-  "sayac": {
-    "ilk": 330,
-    "kisa": 220,
-    "hepsiBindi": 30,
-    "hepsiOturdu": 6
-  },
-  "kalkis": {
-    "sure": 46,
-    "kopma": 25,
-    "itis": 4.6,
-    "mavi": 14,
-    "siyah": 30
-  },
+ "aciklama": "Yolculuğun iskeleti: süreler ve ışık yılı. Duraklar rota.json, yenilikler gelisim.json, kartlar olay.json.",
+ "ly": {
+  "bas": 4.24,
+  "durak": [
+   3.6,
+   2.98,
+   1.9,
+   1.28,
+   0.3
+  ],
+  "sap": 0.07,
   "uyku": {
-    "bekle": 60,
-    "gecis": 9,
-    "yilHiz": 0.05
+   "2": 0.45,
+   "4": 0.45
   },
-  "yol": {
-    "sure": 405,
-    "sakin": [70, 50, 45, 40],
-    "kartAra": [0.3, 0.62],
-    "ivmeIc": 1
+  "inis": 0.02
+ },
+ "sayac": {
+  "ilk": 330,
+  "kisa": 220,
+  "hepsiBindi": 30,
+  "hepsiOturdu": 6
+ },
+ "kalkis": {
+  "sure": 46,
+  "kopma": 25,
+  "itis": 4.6,
+  "mavi": 14,
+  "siyah": 30
+ },
+ "uyku": {
+  "bekle": 60,
+  "gecis": 9,
+  "yilHiz": 0.05
+ },
+ "yol": {
+  "sure": 350,
+  "ivmeIc": 1
+ },
+ "durak": {
+  "ayril": 30
+ },
+ "oylama": {
+  "bekle": 15,
+  "kirilma": 120,
+  "kirilmaAz": 30,
+  "at": 40
+ },
+ "inis": {
+  "uzak": 0.05,
+  "sure": 110,
+  "govdeZarar": 24,
+  "gercek": 1
+ },
+ "tempo": {
+  "aciklama": "Bela yönetmeni (tempo.js). Saniye: nefes = acil iş bitince sakinlik; ara = iki bela arası en az; bekle = tür başına; isBekle = uyurgezerin aynı işi; inekAra = inek anları arası; ilk = [uçuş, sefer] ilk inek; say/bas = etap başına bela sayısı ve baş belası.",
+  "nefes": [
+   40,
+   60
+  ],
+  "ara": 25,
+  "ihmal": 75,
+  "sakin": [
+   55,
+   50,
+   45,
+   40
+  ],
+  "bekle": {
+   "yolcu": 210,
+   "inek": 240,
+   "hayvan": 100,
+   "kart": 110,
+   "yenilik": 120,
+   "isi": 90,
+   "uzay": 200,
+   "salter": 240,
+   "yakit": 300,
+   "bakim": 260
   },
-  "durak": {
-    "ayril": 30
+  "isBekle": {
+   "hava_kilidi": 420,
+   "pano": 300,
+   "motor_kol": 300,
+   "reaktor": 360,
+   "ahir_kapi": 200,
+   "kahve": 200,
+   "fidan": 240
   },
-  "oylama": {
-    "bekle": 15,
-    "kirilma": 120,
-    "at": 40
-  },
-  "inis": {
-    "uzak": 0.05,
-    "sure": 110,
-    "govdeZarar": 24,
-    "gercek": 1
-  }
+  "inekAra": [480, 640],
+  "ilk": [
+   10,
+   230
+  ],
+  "say": [
+   1,
+   3,
+   3,
+   3,
+   4
+  ],
+  "bas": [
+   "inek",
+   "hayvan",
+   "yolcu",
+   "inek",
+   "kart"
+  ],
+  "acan": [
+   72,
+   60
+  ]
+ }
 }

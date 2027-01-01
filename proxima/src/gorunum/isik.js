@@ -17,9 +17,9 @@ export class Isik {
   guncelle(gemi, odak, kam, dt) {
     this.kamP = kam; // kameranın dibindeki lamba duvarı patlatmasın
     const u = l => { const dx = l.p.x - odak.x, dz = l.p.z - odak.z; return Math.abs(dz) * 1 + Math.abs(dx) * .35 + (l.tavan ? 0 : 1.2) + (l.p.z > kam.z === odak.z > kam.z ? 0 : .8); };
-    const L = [...gemi.lamba].sort((a, b) => u(a) - u(b)), tav = L.find(l => l.tavan), ic = L.filter(l => l !== tav).slice(0, this.sicak.length); this.ata(this.sicak, ic, dt, l => (l.tavan ? 9 : 5) * l.oda.guc);
+    const L = [...gemi.lamba].sort((a, b) => u(a) - u(b)), tav = L.find(l => l.tavan), ic = L.filter(l => l !== tav).slice(0, this.sicak.length); this.ata(this.sicak, ic, dt, l => (l.tavan ? 13 : 7.5) * l.oda.guc);
     const A = gemi.alarm.filter(l => l.oda.alarm > .05).sort((a, b) => u(a) - u(b)).slice(0, 2); this.ata(this.kir, A, dt, l => 26 * l.oda.vur);
-    if (tav) { this.ata([this.spot], [tav], dt, l => 30 * l.oda.guc); const s = this.spot; if (s.h) { s.l.position.set(s.h.p.x, s.h.p.y - .12, s.h.p.z); s.l.target.position.set(s.h.p.x * .6 + odak.x * .4, 0, s.h.p.z * .55 + odak.z * .45); } }
-    let g = 0; for (const o of Object.values(gemi.oda)) if (odak.z >= o.a && odak.z < o.b) g = o.guc; this.hemi.intensity = (.85 + .35 * g) * (this.hemiK ?? 1); const d = this.yer.copy(odak).sub(kam).setY(0).normalize(); this.arka.position.set(T.MathUtils.clamp(odak.x + d.x * 1.7, -4.4, 4.4), 2.3, odak.z + d.z * 1.7); this.arka.intensity = 7;
+    if (tav) { this.ata([this.spot], [tav], dt, l => 32 * l.oda.guc); const s = this.spot; if (s.h) { s.l.position.set(s.h.p.x, s.h.p.y - .12, s.h.p.z); s.l.target.position.set(s.h.p.x * .6 + odak.x * .4, 0, s.h.p.z * .55 + odak.z * .45); } }
+    let g = 0; for (const o of Object.values(gemi.oda)) if (odak.z >= o.a && odak.z < o.b) g = o.guc; this.g_ = T.MathUtils.damp(this.g_ ?? g, g, 4, dt || 1); /* güç varken oda rahat görülür; kesilince karanlık ama yol seçilir */ this.hemi.intensity = (1.1 + 2.6 * this.g_) * (this.hemiK ?? 1); const d = this.yer.copy(odak).sub(kam).setY(0).normalize(); this.arka.position.set(T.MathUtils.clamp(odak.x + d.x * 1.7, -4.4, 4.4), 2.3, odak.z + d.z * 1.7); this.arka.intensity = 7 + 3 * this.g_;
   }
 }

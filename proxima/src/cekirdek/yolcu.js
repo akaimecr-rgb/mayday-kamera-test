@@ -2,6 +2,7 @@
 import { uz2, kis } from './geo.js';
 import { yuru, don } from './yuru.js';
 import { fidanIsir, fidanYeri } from './sera.js';
+import { isTaze } from './tempo.js';
 import { ariza, calisir, dok, motorYak, onar, salter, suc, yercekimsiz } from './sistemler.js';
 
 export function yolcuKur(O) { O.s.yolcu = O.h.kapsuller.map(k => ({ no: k.no, hal: 'uyur', p: [...k.p], yaw: k.p[0] > 0 ? -Math.PI / 2 : Math.PI / 2, t: 0, uyan: 0, is: null, hiz: 0, el: null, kalkti: 0, huy: O.s.deste.huy[k.no] ?? null })); for (const no of [13, 14]) O.s.yolcu.push({ no, yabanci: true, gitti: true, hal: 'uyur', p: [6.6, 0, -2], yaw: Math.PI / 2, t: 0, uyan: 0, is: null, hiz: 0, el: null, kalkti: 0, huy: null }); }
@@ -13,7 +14,7 @@ export const ayakta = O => O.s.yolcu.filter(y => y.hal !== 'uyur');
 
 export function yolcuKaldir(O, neden) {
   const S = O.s, n = ayakta(O).length; if (n >= (S.sefer?.enCokYolcu ?? O.d.yolcu.enCok) || (n && neden !== 'ruya' && S.baski >= O.d.yolcu.baskiSinir)) return null;
-  if (!S.sabit && neden !== 'ruya' && neden !== 'sicak' && S.t - (S.yolcuT ?? -999) < O.d.yolcu.ara[Math.min(4, O.kisiSay()) - 1]) return null; /* az kişiye nefes payı */ S.yolcuT = S.t;
+  if (!S.sabit && neden !== 'ruya' && neden !== 'sicak' && S.t - (S.yolcuT ?? -999) < O.d.yolcu.ara[Math.min(4, O.kisiSay()) - 1]) return null; /* az kişiye nefes payı */ if (!S.sabit && neden !== 'ruya' && S.t - (O.tmp?.sonT.yolcu ?? -999) < 150 + 50 * (O.kisiSay() < 2)) return null; S.yolcuT = S.t;
   const L = S.yolcu.filter(y => y.hal === 'uyur' && !y.gitti), az = Math.min(...L.map(y => y.kalkti)), A_ = L.filter(y => y.kalkti === az), H_ = A_.filter(y => y.huy), y = O.r.sec(H_.length && O.r.sans(.75) ? H_ : A_); if (!y) return null;
   const hy = huy(O, y); if (y.huy) O.gor('huy', y.huy); if (hy.horla && !O._horla) { O._horla = 1; O.s.sefer.enCokYolcu++; const z = yolcuKaldir(O, 'ruya'); O.s.sefer.enCokYolcu--; O._horla = 0; if (z) O.mesaj('hu_horlayan', { no: y.no }); }
   y.kalkti++; y.uyan = 0; y.is = null; y.el = null; gec(O, y, 'kalk'); O.de('yolcu_kalkti', { no: y.no, neden, p: y.p }); return y;
@@ -39,10 +40,10 @@ const duvarCek = p => [p[0] - Math.sign(p[0]) * (Math.abs(p[0]) > 3 ? 1.05 : 0),
 const isYeri = (O, y) => ISLER[y.is].nokta ? duvarCek(ISLER[y.is].nokta(O, y)) : y.is === 'pano' ? (y.kol ??= O.r.sec([1, 1, 2, 3, 0]), O.h.panoDur(y.kol)) : y.is === 'dok' ? (O.h.v.istasyonlar[y.dokYer]?.dur ?? O.h.panoDur(1)) : O.h.v.istasyonlar[ISLER[y.is].yer].dur;
 const isBak = (O, y) => ISLER[y.is].nokta ? ISLER[y.is].nokta(O, y) : y.is === 'pano' ? O.h.panoKol(y.kol ?? 1) : y.is === 'dok' ? (O.h.v.istasyonlar[y.dokYer]?.p ?? O.h.panoKol(1)) : O.h.v.istasyonlar[ISLER[y.is].yer].p;
 function isSec(O, y) {
-  if (y.tasi) { y.is = 'sakla'; return; } const hi = huy(O, y).is?.filter(k => ISLER[k].uygun(O)); if (hi?.length && !y.zorla && y.sonIs !== hi[0]) { y.is = O.r.sec(hi); return; }
+  if (y.tasi) { y.is = 'sakla'; return; } const hi = huy(O, y).is?.filter(k => ISLER[k].uygun(O) && isTaze(O, k)); if (hi?.length && !y.zorla && y.sonIs !== hi[0]) { y.is = O.r.sec(hi); return; }
   if (y.el === 'kupa') { y.is = 'dok'; y.dokYer = O.r.sec(['halka', 'oks_makine', 'sogutucu', 'pano']); return; }
-  const nk = O.s.inek, zn = y.zorla || nk.yok || nk.disarida ? null : nk.hal === 'ahir' ? 'ahir_kapi' : 'hava_kilidi'; if (zn && O.r.sans(.33) && ISLER[zn].uygun(O) && y.sonIs !== zn) { y.is = zn; return; } /* ineği çıkarır; inek dışarıdaysa kapıyı açar: zincir buradan uzar */
-  const dolu = O.s.yolcu.map(q => q.is), L = Object.keys(ISLER).filter(k => k !== 'onar' && k !== 'cal' && (k !== 'fidan' || O.r.sans(.4)) && ISLER[k].uygun(O) && !dolu.includes(k) && k !== y.sonIs && !(O.s.sefer?.isYasak ?? []).includes(k)); y.is = y.zorla && ISLER[y.zorla]?.uygun(O) ? y.zorla : L.length ? O.r.sec(L) : null; y.zorla = null;
+  const nk = O.s.inek, zn = y.zorla || nk.yok || nk.disarida ? null : nk.hal === 'ahir' ? 'ahir_kapi' : 'hava_kilidi'; if (zn && O.r.sans(.33) && ISLER[zn].uygun(O) && isTaze(O, zn) && y.sonIs !== zn) { y.is = zn; return; } /* ineği çıkarır; inek dışarıdaysa kapıyı açar: zincir buradan uzar */
+  const dolu = O.s.yolcu.map(q => q.is), L = Object.keys(ISLER).filter(k => k !== 'onar' && k !== 'cal' && (k !== 'fidan' || O.r.sans(.4)) && ISLER[k].uygun(O) && isTaze(O, k) && !dolu.includes(k) && k !== y.sonIs && !(O.s.sefer?.isYasak ?? []).includes(k)); y.is = y.zorla && ISLER[y.zorla]?.uygun(O) ? y.zorla : L.length ? O.r.sec(L) : null; y.zorla = null;
 }
 /** Davetsiz misafirin yatağı yok: hava kilidine götürülür, geldiği yere döner. */
 const KAPI = O => ({ no: 13, p: [6.4, 0, -2], dur: O.h.v.istasyonlar.hava_kilidi.dur }); export const kapsulu = (O, y) => y.yabanci ? KAPI(O) : O.h.kapsuller[y.no - 1];

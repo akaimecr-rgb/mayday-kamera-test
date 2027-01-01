@@ -54,7 +54,7 @@ export const anahtar = O => [...O.hy.turler].sort().join('+');
 export function ozelBas(O) { const t = OZEL[anahtar(O)]; if (!t || O.hy.ozel || !t.uygun(O)) return false; O.hy.ozel = { ad: t.ad, t: 0 }; O.hy.say.push({ tur: anahtar(O), ne: 'ozel_' + t.ad, t: O.s.t }); t.bas(O, O.hy.ozel); return true; }
 export function ozelAdim(O, dt) {
   const y = O.hy, t = OZEL[anahtar(O)]; if (!t) return; if (y.ozel) { y.ozel.t += dt; t.adim(O, y.ozel, dt); return; }
-  if ((y.ozelT -= dt * (O.s.baski >= D.bela.baskiSinir ? .4 : 1)) > 0 || y.aktif || y.bosluk > 0 || !yakinOy(O, [0, 0, 0])) return; if (ozelBas(O)) y.ozelT = O.r.ara(...D.bela.ozelAra);
+  if (!O.s.sabit) return; if ((y.ozelT -= dt * (O.s.baski >= D.bela.baskiSinir ? .4 : 1)) > 0 || y.aktif || y.bosluk > 0 || !yakinOy(O, [0, 0, 0])) return; if (ozelBas(O)) y.ozelT = O.r.ara(...D.bela.ozelAra);
 }
 /** Köpek atılan eşyaya kapıldı: ikili an dağılır */
 export function ozelBit(O, n) { if (!O.hy.ozel || n.hal !== 'ozel') return; for (const x of O.hy.L) if (x.hal === 'ozel' && x.bin) dus(O, x); son(O, ...O.hy.L.filter(x => x.hal === 'ozel')); }

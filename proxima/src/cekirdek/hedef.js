@@ -7,9 +7,9 @@ import { sag } from './istasyon.js';
 import { doluYer } from './yuk.js';
 import { odada } from './kilit.js';
 import { onarAday, onarYeri } from './dis.js';
-import { bosKapsul, bosKoltuk } from './sefer.js';
+import { bosKapsul, bosKoltuk, sorunlar } from './sefer.js';
 import { bedel, gelYer } from './gelisim.js';
-import { fidanYeri } from './sera.js';
+import { depoYeri, fidanYeri, yatakDur, yatakYeri } from './sera.js';
 import { alan, zemin } from './inis.js';
 
 const H = (id, m, n, p, dur, aday, x) => ({ id, m, n, p, dur: dur ?? p, aday: aday ?? id, ...x });
@@ -17,6 +17,7 @@ const kol = (O, k) => { const i = O.h.v.pano.sira.indexOf(neKol(O, k)); return [
 export const ROTA_EKRAN = O => O.h.v.istasyonlar.rota;
 export function hedef(O, o = O.s.oy[0]) {
   const s = O.s, I = O.h.v.istasyonlar; if (!o || o.olu > 0 || o.yer === 'yok') return null;
+  const ac = acil(O, o); if (ac) return ac;
   switch (s.evre) {
     case 'istasyon': return ist(O, o, I);
     case 'kalkis': return o.koltuk != null ? H('kalkis', ['h_kalkis'], null, null) : koltuk(O, o);
@@ -25,9 +26,9 @@ export function hedef(O, o = O.s.oy[0]) {
       return H('bekle', ['h_yorunge'], ['hn_yorunge'], null);
     }
     case 'yol': {
-      if (s.oylama.kirilma) return oy(O, o, 'kirilma', 'h_kirilma', 'hn_kirilma', { sn: Math.ceil(s.oylama.kirilma.sure) }); if (s.atilacak) return s.atilacak.id === 'kargo' ? H('at', ['h_at', { sn: Math.ceil(s.atilacak.t) }], null, null) : H('at', ['h_at_kurtar', { k: s.atilacak.id, sn: Math.ceil(s.atilacak.t) }], ['hn_at'], [0, 1, s.atilacak.id === 'ahir' ? 11.5 : 1.5]);
+      if (s.oylama.kirilma) return oy(O, o, 'kirilma', 'h_kirilma', 'hn_kirilma', { sn: Math.ceil(s.oylama.kirilma.sure) }); if (s.atilacak) return s.atilacak.id === 'kargo' ? H('at', ['h_at', { k: 'kargo', sn: Math.ceil(s.atilacak.t) }], null, null) : H('at', ['h_at_kurtar', { k: s.atilacak.id, sn: Math.ceil(s.atilacak.t) }], ['hn_at'], [0, 1, s.atilacak.id === 'ahir' ? 11.5 : 1.5]);
       if (o.koltuk != null) return H('kalk', ['h_kalk'], ['hn_yuz'], null); if (s.ucus?.dumen !== o.i && (o.el === 'fidan' || s.fidan.hal === 'esya' && !s.oy.some(q => q.el === 'fidan'))) { const fid = fidanIs(O, o); if (fid) return fid; } if (s.insa && !s.insa.dis) return insa(O); const m = motorIs(O, I); if (m) return m; const u = s.ucus, D = O.M.ucus.DUMEN; if (u && u.dumen === o.i) return H('ucur', ['h_ucur', { k: 'du_' + s.etap.id }], [s.isi > O.d.isi.uyari * .85 ? 'hn_ucur_isi' : s.etap.no === 0 && u.kalan > s.etap.uzak * .45 ? 'hn_ucur_tus' : 'hn_ucur'], null, null, null, { oran: 1 - u.kalan / s.etap.uzak });
-      if (u && u.dumen == null) return H('dumen', ['h_dumen'], [O.yeni('dumen_kilit') ? 'hn_dumen_kilit' : 'hn_dumen'], D?.p ?? I.motor_kol.p, D?.dur ?? I.motor_kol.dur, 'ucus_dumen', { oran: 1 - u.kalan / s.etap.uzak }); return H('yolda', ['h_yolda', { k: 'du_' + s.etap.id }], ['hn_yolda'], null, null, null, { oran: u ? 1 - u.kalan / s.etap.uzak : 0 });
+      if (u && u.dumen == null) return H('dumen', ['h_dumen'], [O.yeni('dumen_kilit') ? 'hn_dumen_kilit' : 'hn_dumen'], D?.p ?? I.motor_kol.p, D?.dur ?? I.motor_kol.dur, 'ucus_dumen', { oran: 1 - u.kalan / s.etap.uzak }); const gun = gunluk(O, o); if (gun) return gun; return H('yolda', ['h_yolda', { k: 'du_' + s.etap.id }], ['hn_yolda'], null, null, null, { oran: u ? 1 - u.kalan / s.etap.uzak : 0 });
     }
     case 'durak': return durak(O, o, I);
     case 'uyku': { if (o.kapsul != null) return H('uyu', ['g_uyku_ic', { sn: Math.ceil(s.uyku?.t ?? 0) }], null, null); const k = bosKapsul(O, o); return k ? H('kapsul', ['g_uyku', { sn: Math.ceil(s.uyku?.t ?? 0) }], ['hn_uyku'], [k.dur[0] + (k.p[0] - k.dur[0]) * .5, 1, k.p[2]], k.dur, 'kapsul_' + k.no) : null; }
@@ -37,11 +38,29 @@ export function hedef(O, o = O.s.oy[0]) {
     }
   } return null;
 }
+/** Bağıran iş (s.acil) elle çözülüyorsa hedef satırı da onu söyler. Kalabalıkta dümenci dümende kalır. */
+function acil(O, o) {
+  const s = O.s; if (!s.acil || !/^(kilit|yangin_|goktasi|asiri|inek_yiyor)/.test(s.acil) || o.yer !== 'ic' || s.atilacak || s.oylama.kirilma || s.evre !== 'yol' && s.evre !== 'durak' || s.ucus?.dumen === o.i && O.kisiSay() > 1) return null;
+  const x = sorunlar(O).find(x => x.id === s.acil); return x?.p ? H('acil', x.m, null, x.p, null, null, { acil: 1, k: x.k }) : null;
+}
 const koltuk = (O, o, n = 'hn_otur') => { const k = bosKoltuk(O, o), q = k != null && O.h.v.ist.koltuk[k].p; return q ? H('koltuk', ['g_ist_otur'], [n], [q[0], .9, q[2]], [Math.sign(q[0]) * .85, 0, q[2]], 'koltuk_' + k) : null; };
 function fidanIs(O, o) { const F = O.s.fidan, Y = fidanYeri(O); if (F.hal !== 'esya') return null; if (o.el === 'fidan') return H('fidan_as', ['h_fidan_as'], ['hn_fidan_as'], Y.p, Y.dur); const e = O.s.esya.find(e => e.tur === 'fidan' && !e.el && !e.dis); return e ? H('fidan_tut', ['h_fidan_tut'], ['hn_fidan_as'], e.p) : null; }
 /** Gemiyi durduran şey varsa önce o: bozuk motor, kapalı şalter, çekilmemiş kol. */
 function motorIs(O, I) {
   const s = O.s, x = s.sis.motor; if (s.motor.yan) return null; for (const k of ['motor', 'motor_kol']) if (bozukMu(O, k)) return H('tamir', ['h_tamir', { k }], ['hn_motor'], O.yer(k), null, null, { k }); if (!x.acik) { const [p, d, a] = kol(O, 'motor'); return H('motor_salter', ['h_motor_salter'], ['hn_motor'], p, d, a, { tab: 'guc' }); } if (s.isi > O.d.isi.uyari * .9) for (const k of ['kriyo', 'sogutucu']) if (bozukMu(O, k)) return H('tamir', ['h_tamir', { k }], ['hn_sogutma'], O.yer(k), null, null, { k }); if (s.isi > O.d.isi.uyari * .9) return H('sogu', ['h_sogu', { n: Math.round(s.isi) }], ['hn_sogu'], null); return H('motor_yak', ['h_motor'], ['hn_motor2'], I.motor_kol.p, I.motor_kol.dur, 'motor_kol');
+}
+/** Yolda acil iş yokken geminin olağan işi: yem, su, yemek, sera, yama. Yalnız var olan işler; aynı işi iki kişiye vermez. */
+export function gunluk(O, o) {
+  const s = O.s, I = O.h.v.istasyonlar, F = s.fidan, n = s.inek, el = o.el && O.esya(o.el)?.tur, L = [], ek = (id, m, ne, p, dur, aday, x) => L.push(H('gun_' + id, m, [ne], p, dur, aday, { gunluk: 1, ...x })), D = depoYeri(O), Y = fidanYeri(O);
+  if (s.acil || o.yer !== 'ic' || s.ucus?.dumen === o.i) return null; const digeri = s.oy.filter(q => q !== o && q.yer === 'ic' && !(q.olu > 0) && s.ucus?.dumen !== q.i && q.i < o.i).length;
+  if (o.tok < 50 && s.depo.yemek > 0) return H('gun_ye', ['h_gun_ye', { oda: O.h.oda(D.p[2]) }], ['hn_gun_ye'], D.p, D.dur, 'ye', { gunluk: 1 });
+  const kapi = !s.kapi.ahir && !O.h.bolmede(o.p, .1);
+  if (!n.yok && n.hal === 'ahir' && s.g > .5 && s.yemlik <= 0 && n.aclik > 40 && s.atilan !== 'ahir') el === 'saman' && kapi ? ek('yem', ['h_gun_yem'], 'hn_gun_yem', I.ahir_kapi.p, I.ahir_kapi.dur, 'ahir_kapi') : el === 'saman' ? ek('yem', ['h_gun_yem'], 'hn_gun_yem', I.yemlik.p, I.yemlik.dur, 'yemle') : ek('yem', ['h_gun_saman'], 'hn_gun_yem', I.saman.p, I.saman.dur, 'saman');
+  if (F.hal === 'askida' && F.su < 60) ek('su', ['h_gun_su'], 'hn_gun_su', Y.p, Y.dur, 'sula');
+  s.sera.forEach((q, i) => { const m = q.bocek > 0 ? 'bocek' : q.ek && q.b >= 1 ? 'hasat' : !q.ek && s.tohumS > 0 ? 'ek' : q.ek && q.su < 45 ? 'ysu' : null; if (m) ek('sera' + i, ['h_gun_' + m], 'hn_gun_sera', yatakYeri(O, i), yatakDur(O, i), 'yatak_' + i); });
+  if (s.parca > 0 && s.govde < 85 && !s.insa) ek('yama', ['h_gun_yama', { n: Math.round(s.govde) }], 'hn_gun_yama', I.levha_al.p, I.levha_al.dur, 'yamala');
+  if (!n.yok && n.hal === 'ahir' && s.g > .5 && s.t > (n.sutT ?? 0) && n.aclik < 70 && !el) kapi ? ek('sag', ['h_gun_sag'], 'hn_gun_sag', I.ahir_kapi.p, I.ahir_kapi.dur, 'ahir_kapi') : ek('sag', ['h_gun_sag'], 'hn_gun_sag', [n.p[0], .7, n.p[2]], null, 'sag');
+  return L[digeri] ?? null;
 }
 const insa = O => { const id = O.s.insa.id, y = gelYer(O, id); return H('insa', ['h_insa', { k: 'gel_' + id }], ['gn_' + id], y.p, y.dur, 'insa', { oran: O.s.insa.t }); };
 function oy(O, o, tur, m, n, x) { const s = O.s, Y = s.oylama[tur]; if (!Y) return null; const I = O.h.v.istasyonlar, e = Y.oy[o.i] != null; return H('oy_' + tur, [e ? 'h_oy_bekle' : m, x], e ? null : [n], e ? null : I.rota.p, I.rota.dur, 'oy_' + tur, { tab: tur === 'gelisim' ? 'gelisim' : 'rota', oy: tur, verdi: e }); }

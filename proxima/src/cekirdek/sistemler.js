@@ -70,8 +70,10 @@ export function sistemAdim(O, dt) {
   let y = 0; for (const k of SISLER) if (s.sis[k].acik && !s.sis[k].bozuk && (k !== 'motor' || s.motor.yan)) y += E.tuketim[k]; s.yuk = y;
   s.pil = kis(s.pil + (s.uretim - y) * E.pilHiz * dt, 0, Math.max(pilEn, s.pil > pilEn ? s.pil - dt : 0));
   if (y > E.sinir) { if (s.asiri === 0) O.de('asiri_yuk', {}); s.asiri += dt; } else s.asiri = Math.max(0, s.asiri - dt * 2);
-  if (s.asiri > E.asiriSure * (s.kusur === 'hassas' ? ku.sure : 1) || (s.pil <= 0 && y > s.uretim)) {
-    const pil = s.pil <= 0; for (const k of SISLER) s.sis[k].acik = false; s.asiri = 0; s.pil = Math.max(s.pil, 8); s.motor.yan = false; O.de('salterler_atti', { pil }); kayit(O, 'atti', { kim: s.sonSalter?.kim ?? 'gemi', i: s.sonSalter?.i ?? null });
+  const bitik = s.pil <= 0 && y > s.uretim, at = bitik && s.pilSay && !s.sabit ? ['yercekimi', 'kriyo'].find(k => s.sis[k].acik && !s.sis[k].bozuk) : null;
+  if (at) { s.pil = 8; s.pilSay++; salter(O, at, false, 'gemi'); O.de('yuk_atildi', { k: at }); O.mesaj('pil_atti', { k: at }); } /* pil ikinci kez biterse hepsi atmaz: gemi en çok yiyeni kendi kapatır, motor sürer */
+  else if (s.asiri > E.asiriSure * (s.kusur === 'hassas' ? ku.sure : 1) || bitik) {
+    const pil = s.pil <= 0; if (pil) s.pilSay = 1; for (const k of SISLER) s.sis[k].acik = false; s.asiri = 0; s.pil = Math.max(s.pil, 8); s.motor.yan = false; O.de('salterler_atti', { pil }); kayit(O, 'atti', { kim: s.sonSalter?.kim ?? 'gemi', i: s.sonSalter?.i ?? null });
     suc(O, s.sonSalter?.acik && s.sonSalter.kim === 'yolcu' ? 'yolcu' : 'sen', pil ? 'pil_bitti' : 'asiri_yuk', { i: s.sonSalter?.i });
   }
   s.isikVar = calisir(O, 'isik');
@@ -87,7 +89,7 @@ export function sistemAdim(O, dt) {
   // ısı ve motor
   const m = s.motor; if (m.yan) { m.t += dt; if (!calisir(O, 'motor')) { m.yan = false; O.de('motor_dur', {}); } }
   const sg = calisir(O, 'kriyo') || (!s.mak.sogutucu.bozuk && s.sis.kriyo.acik) ? d.isi.sogut : d.isi.sogutBozuk;
-  const isiE = s.isi; s.isi = kis(s.isi + ((m.yan ? d.isi.motor * (s.ucus?.gaz ?? .7) ** 2 * (s.gel?.cift_motor ? GL.cift_motor.isi : 1) * (s.yakit === 'kirli' ? d.isi.kirli : 1) * (s.disIs.meme && !s.disIs.meme.tamam ? d.eva.memeIsi : 1) * (s.kusur === 'sicak_motor' ? ku.kat : 1) * (1 + .07 * yp('motor')) : 0) - (s.isi > d.isi.bas ? sg * (1 - .07 * yp('sogutma')) * Math.max(m.yan ? 0 : .5, (s.isi - d.isi.bas) / 40) : 0)) * dt, d.isi.bas - 2, 110);
+  const isiE = s.isi, sey = m.yan && (s.ucus?.gaz ?? .7) <= .76 && s.ucus?.tur !== 'inis'; s.isi = kis(s.isi + ((m.yan ? d.isi.motor * (s.ucus?.gaz ?? .7) ** 2 * (s.gel?.cift_motor ? GL.cift_motor.isi : 1) * (s.yakit === 'kirli' ? d.isi.kirli : 1) * (s.disIs.meme && !s.disIs.meme.tamam ? d.eva.memeIsi : 1) * (s.kusur === 'sicak_motor' ? ku.kat : 1) * (1 + .07 * yp('motor')) : 0) - (s.isi > d.isi.bas ? sg * (1 - .07 * yp('sogutma')) * Math.max(m.yan ? 0 : .5, (s.isi - d.isi.bas) / 40) : 0)) * dt, d.isi.bas - 2, sey ? Math.max(d.isi.seyir, isiE - .8 * dt) : 110); /* seyir gazında uyarıya varmaz: aşırı ısınma gazı zorlayanın işidir */
   if (isiE < d.isi.uyari && s.isi >= d.isi.uyari) O.de('isi_uyari', {});
   if (s.isi >= d.isi.yangin) {
     const kim = m.kim === 'yolcu' ? 'yolcu' : 'sen'; m.yan = false; s.isi = 88; O.de('motor_dur', {}); O.de('motor_yandi', {});

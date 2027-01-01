@@ -40,6 +40,7 @@ const BELA = {
   revir: O => !!O.yolcuKaldir('revir'), dumen_kilit: O => { const u = O.s.ucus; if (!u || u.dumen != null) return false; u.vx = (u.vx ?? 0) + (O.r.sans(.5) ? 3 : -3); return true; }, kubbe: O => !!delikAc(O, 'kopru'),
   ikinci_pil: O => O.s.pil > 90 && !!yanginCikar(O, [3.1, 0, 28.9], 'gemi', 'bela_pil'), cift_motor: O => calisir(O, 'motor') && !bozukMu(O, 'sogutucu') && O.s.isi > 60 && ariza(O, 'sogutucu', 'sikisti', 'gemi', 'bela_motor'),
 };
-export function gelAdim(O, dt) {
-  const s = O.s, L = G(O).liste; if (s.evre !== 'yol' || s.baski > 3) return; for (const k in s.gel) { const b = L[k]?.bela; if (!b) continue; s.gelT[k] = (s.gelT[k] ?? O.r.ara(...b) * .6) - dt * (O.kisiSay() > 2 ? 1.2 : .85); if (s.gelT[k] > 0) continue; s.gelT[k] = O.r.ara(...b); if (BELA[k]?.(O)) { O.de('bela', { k }); O.mesaj('gb_' + k); return; } s.gelT[k] = 25; }
+/** Yönetmen sırası gelince: kurulu yeniliklerden biri belasını çıkarır. */
+export function gelBela(O) {
+  const s = O.s, L = Object.keys(s.gel).filter(k => G(O).liste[k]?.bela && BELA[k] && k !== s.gelSon); while (L.length) { const k = L.splice(Math.floor(O.r.bir() * L.length), 1)[0]; if (BELA[k](O)) { s.gelSon = k; O.de('bela', { k }); O.mesaj('gb_' + k); return true; } } return false;
 }

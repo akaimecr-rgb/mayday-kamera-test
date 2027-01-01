@@ -91,7 +91,7 @@
     "mesaj": "ol_mutfak"
   },
   "panel_tozu": {
-    "olay": [["toz", 0.45], ["dis_is", "panel_temizle"]],
+    "olay": [["toz", 0.55], ["dis_is", "panel_temizle"]],
     "mesaj": "ol_toz"
   },
   "meme_tikali": {

@@ -45,7 +45,7 @@ export function istAdim(O, dt) {
   for (const o of s.oy) if (o.yer === 'ist') { if (uz2(o.p, I.kapi.c) < 2.6) yak = true; if (o.p[0] < I.gemiX && !(o.olu > 0)) { gemiyeBin(O, o); continue; }
     if (o.hat === 'yakit') { const q = I.hortum; if (uz3(o.p, q.cikis) > q.boy) { hatBirak(O, o, true); O.sersemlet(o, .7, 'cekti'); } } }
   const e = S.kapi; S.kapi = kis(S.kapi + (yak ? 1.8 : -1.2) * dt, 0, 1); O.h.istKapi.kapali = S.kapi < .5; if (e === 0 && S.kapi > 0) O.de('ist_kapi', { p: I.kapi.c });
-  for (const y of S.yuk) if (y.v && uz2(y.p, I.kapi.c) < 2.6 && y.p[0] > 20) S.kapi = Math.min(1, S.kapi + dt * 2); yukAdim(O, dt);
+  for (const y of S.yuk) if ((y.v || y.yuru) && uz2(y.p, I.kapi.c) < 2.6 && y.p[0] > 20) S.kapi = Math.min(1, S.kapi + dt * 2); yukAdim(O, dt);
   // geri sayım: herkes binince kısalır, herkes oturunca 6 sn
   const L = sag(O), T = O.sefer.sayac; if (!L.length) return; const bin = L.every(o => o.yer === 'ic'), otur = L.every(o => o.koltuk != null); if (bin && S.t > T.hepsiBindi && L.every(o => o.giysi && o.tablet) && S.hat.yakit.yuva != null) S.t = T.hepsiBindi; if (otur && S.t > T.hepsiOturdu) S.t = T.hepsiOturdu;
   const a = Math.ceil(S.t); S.t = Math.max(0, S.t - dt); const b = Math.ceil(S.t); if (a !== b && (b <= 10 || b === 60 || b === 30)) O.de('sayim', { n: b }); if (S.t <= 0) kalk(O);

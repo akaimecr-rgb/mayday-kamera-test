@@ -52,11 +52,13 @@ export function hayvanAdim(O, dt) {
 /** Sırası gelen türe, uygun ve sonuncudan farklı bir bela verir. */
 function yonet(O, dt) {
   const y = O.hy, b = D.bela, yav = O.s.baski >= b.baskiSinir ? b.baskiYavas : 1; if (y.aktif) { y.aktif.t += dt; if (y.aktif.t > 170) y.aktif = null; } else y.bosluk -= dt;
-  for (const t in y.bekle) y.bekle[t] -= dt * yav; if (y.aktif || y.ozel || y.bosluk > 0 || !oyuncular(O).length) return;
+  if (!O.s.sabit) return; /* yolculukta sırayı yönetmen verir: hayvanSira */ for (const t in y.bekle) y.bekle[t] -= dt * yav; if (y.aktif || y.ozel || y.bosluk > 0 || !oyuncular(O).length) return;
   const t = Object.keys(y.bekle).filter(t => y.bekle[t] <= 0).sort((a, c) => y.bekle[a] - y.bekle[c])[0]; if (!t) return; const n = tur(O, t).find(n => serbest(n) && ['bos', 'suru'].includes(n.hal) && !n.el && !(n.tok > 0)); if (!n) { y.bekle[t] = 5; return; }
   const B = M[t].BELA, L = Object.keys(B).filter(k => B[k].uygun(O, n)), F = L.filter(k => k !== y.son[t]), ne = F.length ? O.r.sec(F) : Object.keys(B).length === 1 ? L[0] : null; if (!ne) { y.bekle[t] = 12; if (L.length) y.son[t] = null; return; }
   y.son[t] = ne; y.bekle[t] = O.r.ara(...b.ara); M[t].bela(O, n, ne);
 }
+/** Yönetmen (tempo.js) bu türün sırasını getirdi: sonuncudan farklı bir bela; iki türde bir ikili an. */
+export function hayvanSira(O, t) { const y = O.hy; if (!y || y.aktif || y.ozel || yercekimsiz(O) || !oyuncular(O).length) return false; y.sn = (y.sn ?? 0) + 1; if (y.sn % 2 === 0 && ozelBas(O)) return true; y.bekle[t] = 0; for (const n of tur(O, t).filter(n => serbest(n) && ['bos', 'suru'].includes(n.hal) && !n.el && !(n.tok > 0))) { const B = M[t].BELA, L = Object.keys(B).filter(k => B[k].uygun(O, n)), F = L.filter(k => k !== y.son[t]), ne = F.length ? O.r.sec(F) : L[0]; if (!ne) return false; y.son[t] = ne; M[t].bela(O, n, ne); return true; } return false; }
 /** Belirli bir belayı şimdi başlatır (deneme, kart destesi) */
 export function hayvanBela(O, t, ne) { const n = tur(O, t).find(serbest); if (!n || !M[t].BELA[ne].uygun(O, n)) return false; O.hy.aktif = null; O.hy.son[t] = ne; M[t].bela(O, n, ne); return true; }
 

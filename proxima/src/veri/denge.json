@@ -5,7 +5,7 @@
     "firtinaGunes": 0.35,
     "sinir": 20.5,
     "asiriSure": 9,
-    "pilHiz": 0.15,
+    "pilHiz": 0.11,
     "pilBas": 80,
     "tuketim": {"isik": 1, "yercekimi": 4, "oksijen": 3, "kriyo": 4, "kalkan": 8, "motor": 7}
   },
@@ -27,7 +27,7 @@
     "motor": 3.9,
     "sogut": 1.9,
     "sogutBozuk": 0.3,
-    "uyari": 72,
+    "uyari": 72, "seyir": 69,
     "yangin": 100,
     "kirli": 1.3
   },
@@ -71,6 +71,8 @@
     "kahveHiz": 1.12
   },
   "inek": {
+    "yuz": 1.15,
+    "gevis": [200, 280],
     "aclikHiz": 0.42,
     "cik": 62,
     "kudur": 100,
@@ -213,8 +215,8 @@
   },
   "tempo": {
     "yalniz": {"su": 0.45, "guc": 3, "bant": 2.5, "hava": 0.5, "ariza": 0.6},
-    "zarar": [2.7, 2.1, 2.7, 3],
-    "bolge": [0.7, 0.8, 0.95, 1.05, 1.15, 1.2],
+    "zarar": [2.75, 4.1, 4, 3.9],
+    "bolge": [0.4, 0.5, 0.95, 1.1, 1.25, 1.3],
     "yakitDuzelt": 7,
     "kapsul": 1.1,
     "otur": 0.9

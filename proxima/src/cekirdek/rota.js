@@ -22,7 +22,7 @@ export function secenekler(O) {
   return L;
 }
 /** Oylama aç. tur: 'rota' | 'gelisim' | 'kirilma'; L: seçenekler. */
-export function oylamaAc(O, tur, L, sure = null) { if (O.s.oylama[tur] || !L.length) return; O.s.oylama[tur] = { L, oy: {}, t: null, sure }; O.de('oylama', { tur }); }
+export function oylamaAc(O, tur, L, sure = null) { if (O.s.oylama[tur] || !L.length) return; O.s.oylama[tur] = { L, oy: {}, t: null, sure, ac: O.s.t }; O.de('oylama', { tur }); }
 export function oyVer(O, o, tur, k) {
   const Y = O.s.oylama[tur]; if (!Y || k == null || k >= Y.L.length || O.tahmin) return false; if (Y.oy[o.i] === k) return false; Y.oy[o.i] = k; Y.t = null; O.de('oy', { tur, k, ne: Y.L[k], i: o.i }); return true;
 }
@@ -32,7 +32,7 @@ export const oyCevir = (O, o, tur) => { const Y = O.s.oylama[tur]; if (Y) oyVer(
 export function oylamaAdim(O, dt, bitti) {
   const s = O.s, B = O.sefer.oylama, C = s.oy.filter(o => o.yer !== 'yok' && o.bagli !== false); for (const tur of Object.keys(s.oylama)) {
     const Y = s.oylama[tur], oy = C.filter(o => Y.oy[o.i] != null), n = {}; for (const o of oy) n[Y.oy[o.i]] = (n[Y.oy[o.i]] ?? 0) + 1;
-    if (Y.sure != null) Y.sure = Math.max(0, Y.sure - dt); if (oy.length) { const hepsi = oy.length >= C.length, ayni = Object.keys(n).length === 1; if (Y.t == null) Y.t = hepsi && ayni ? (C.length < 2 ? .8 : 2) : B.bekle; Y.t -= dt; } else if (Y.sure == null || Y.sure > 0) continue;
+    if (Y.sure != null) Y.sure = Math.max(0, Y.sure - dt); if (oy.length) { const hepsi = oy.length >= C.length, ayni = Object.keys(n).length === 1; if (Y.t == null) Y.t = hepsi && ayni ? (C.length < 2 ? .8 : 2) : tur === 'kirilma' && !hepsi ? Math.max(B.bekle, B.kirilmaAz - (s.t - (Y.ac ?? 0))) : B.bekle; /* oda kararına geç kalan da yetişsin */ Y.t -= dt; } else if (Y.sure == null || Y.sure > 0) continue;
     if (oy.length && Y.t > 0 && !(Y.sure != null && Y.sure <= 0)) continue;
     const en = Object.keys(n).sort((a, b) => n[b] - n[a] || (+a === C[0]?.oy ? -1 : 0)), ust = en.filter(k => n[k] === n[en[0]]), kap = C.find(o => Y.oy[o.i] != null && ust.includes(String(Y.oy[o.i]))), k = oy.length ? Y.oy[kap.i] : Math.floor(O.r.bir() * Y.L.length); /* eşitlikte ilk oyuncunun (kaptan) dediği; kimse seçmezse zar */
     delete s.oylama[tur]; if (!oy.length) suc(O, 'sen', 'secmedi'); O.de('secildi', { tur, k, ne: Y.L[k], kendi: !oy.length }); bitti(tur, Y.L[k], k);
