@@ -41,6 +41,7 @@ const isBak = (O, y) => ISLER[y.is].nokta ? ISLER[y.is].nokta(O, y) : y.is === '
 function isSec(O, y) {
   if (y.tasi) { y.is = 'sakla'; return; } const hi = huy(O, y).is?.filter(k => ISLER[k].uygun(O)); if (hi?.length && !y.zorla && y.sonIs !== hi[0]) { y.is = O.r.sec(hi); return; }
   if (y.el === 'kupa') { y.is = 'dok'; y.dokYer = O.r.sec(['halka', 'oks_makine', 'sogutucu', 'pano']); return; }
+  const nk = O.s.inek, zn = y.zorla || nk.yok || nk.disarida ? null : nk.hal === 'ahir' ? 'ahir_kapi' : 'hava_kilidi'; if (zn && O.r.sans(.33) && ISLER[zn].uygun(O) && y.sonIs !== zn) { y.is = zn; return; } /* ineği çıkarır; inek dışarıdaysa kapıyı açar: zincir buradan uzar */
   const dolu = O.s.yolcu.map(q => q.is), L = Object.keys(ISLER).filter(k => k !== 'onar' && k !== 'cal' && (k !== 'fidan' || O.r.sans(.4)) && ISLER[k].uygun(O) && !dolu.includes(k) && k !== y.sonIs && !(O.s.sefer?.isYasak ?? []).includes(k)); y.is = y.zorla && ISLER[y.zorla]?.uygun(O) ? y.zorla : L.length ? O.r.sec(L) : null; y.zorla = null;
 }
 /** Davetsiz misafirin yatağı yok: hava kilidine götürülür, geldiği yere döner. */

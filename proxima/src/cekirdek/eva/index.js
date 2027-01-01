@@ -22,7 +22,7 @@ export function evaKur(O, durak) {
 /** Duraktan ayrılınca: kalan ganimet (gemideki geçide süzülmüş olanlar dahil) ve özeller. */
 export function evaBitir(O) {
   const E = evaDurum(O), R = { yakit: 0, parca: 0, yiyecek: 0, tohum: 0, su: 0, ozel: [], kurtar: E.kurtar, al: { ...E.al } }; for (const k of ['sapan', 'pil']) if (E.al[k]) R.ozel.push(k); for (const o of O.s.oy) { if (o.yer !== 'dis') { bosalt(O, o); } o.tutu = o.sag = o.bin = null; }
-  const ip = E.ip.filter(x => x.a.t === 'mak'); const mon = E.montaj?.id; O.s.eva = null; const Y = evaDurum(O); Y.ip = ip; if (mon) evaMontaj(O, mon); O._evaIvme = null; O._ev = {}; O.de('eva_bitti', { al: R.al, ozel: R.ozel }); return R;
+  const ip = E.ip.filter(x => x.a.t === 'mak'); const mon = E.montaj?.id; O.s.eva = null; O._evaIvme = null; const Y = evaDurum(O); Y.ip = ip; if (mon) evaMontaj(O, mon); O._ev = {}; O.de('eva_bitti', { al: R.al, ozel: R.ozel }); return R;
 }
 const bosalt = (O, o) => { for (const [k, m] of Object.entries(o.torba ?? {})) if (m > 0) getir(O, k, m, o.i); o.torba = {}; };
 /** Kapı önünde (büyük ganimet, hayvan) gemiye alınan yer. */

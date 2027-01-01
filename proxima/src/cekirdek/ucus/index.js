@@ -45,7 +45,7 @@ function carp(O, u, guc, x, y, kaynak) {
 export function ucusAdim(O, dt) {
   const s = O.s, u = s.ucus; if (!u || O.tahmin) return; u.sn += dt; const r = new Rasgele(1); r.s = u.rs; const o = u.dumen != null ? s.oy[u.dumen] : null; if (u.dumen != null && (!o || o.yer !== 'ic' || o.olu > 0 || o.sersem > 1.2)) birak(O, false);
   let g = BOS; if (u.dumen != null) { g = s.oy[u.dumen].gir ?? BOS; u.gevsek = 0; }
-  else if (O.yeni?.('dumen_kilit')) { u.bant = 60; g = ucusBot(O, 'kilit', true); g = { ...g, yan: g.yan * .8, ileri: g.ileri * .8 }; }
+  else if (O.yeni?.('dumen_kilit')) { u.bant = 60; const tk = O.kisiSay?.() < 2; g = ucusBot(O, 'kilit', !tk); const k = tk ? .9 : .8; g = { ...g, yan: g.yan * k, ileri: g.ileri * k }; /* tek başına oynayana iyi pilot */ }
   else if (u.bant > 0) { const e = u.bant; u.bant = Math.max(0, u.bant - dt); if (e >= A.bantUyari && u.bant < A.bantUyari) O.de?.('ucus_bant_uyari', { sn: A.bantUyari, p: DUMEN.p }); if (e > 0 && u.bant <= 0) O.de?.('ucus_bant_acildi', { p: DUMEN.p }); }
   else { u.gevsek += dt; const k = Math.min(1, u.gevsek / 7), w = Math.sin(u.sn * .43 + u.tohum % 7); g = { yan: (w * .55 + .35 * Math.sign(Math.sin(u.tohum + 1))) * k, ileri: Math.sin(u.sn * .61 + 2) * .6 * k, dikey: 0 }; }
   if (u.tur === 'inis') { if (!u.indi) { inisAdim(O, u, g, dt, r); K[0] = u.rx; K[1] = u.ry; if (!u.indi) { const a = dumenAdim(u, g.yan ?? 0, g.ileri ?? 0, dt, K); ivme(u, a, (u.frende ? -2.4 : .3), dt, inisDeprem(u)); u.z += u.v * A.HIZ * dt; } } else ivme(u, [0, 0], 0, dt, 0); u.rs = r.s; return; }
