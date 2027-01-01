@@ -17,6 +17,8 @@ export function hayvanSil() { if (!G) return; for (const h of G.L.values()) sil(
 const sil = h => { G.ic.remove(h.k.kok); if (h.es) G.ic.remove(h.es); if (h.un) G.ic.remove(h.un); };
 function yap(n) { const k = new Kisi(n.tur, G.m[n.tur], G.ic, { kopya: true }); k.basY = GOZ[n.tur]; k.kok.position.set(...n.p); k.kok.rotation.y = n.yon; return { k, kNo: -1, hiz: 0, es: null, esId: null, onc: V(...n.p), un: null }; }
 
+/** Türün modeli (gezegen sahnesi kopyalar). */
+export const hayvanGlb = t => G?.m[t] ?? null;
 /** durum: Oyun nesnesi ya da s. kamera: THREE kamera (uzaktakini çizmemek için). */
 export function hayvanCiz(durum, dt, kamera) {
   if (!G) return; const s = durum.s ?? durum, L = s.hayvan ?? []; for (const [id, h] of G.L) if (!L.some(n => n.id === id && n.tur === h.k.tur)) { sil(h); G.L.delete(id); }

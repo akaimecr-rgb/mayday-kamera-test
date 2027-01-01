@@ -27,14 +27,18 @@ function yayinla(O, dt) {
   const Y = O.hy.yum, S = O.s.yumurta; if (S.length !== Y.length || S.some((s, i) => s.id !== Y[i].id || s.k !== Y[i].k)) O.s.yumurta = Y.map(y => ({ id: y.id, p: y.p.map(x => Math.round(x * 50) / 50), k: y.k }));
 }
 
+/** Dışarı süzüldü (cik) ya da gemiye döndü: içerideki kaydı bekler, dışarıdaki hareketi eva modülü yürütür. */
+export function hayvanDisi(O, id, cik, p) { const n = O.hy && bul(O, id); if (!n || !!n.disarida === cik) return false; if (cik) { if (n.tas) kucaktan(O, n); if (n.el) birak(O, n, [0, .3, 0]); n.disarida = true; n.bin = n.tas = n.atla = null; n.p = [0, -50, 0]; gec(n, 'dis', 'float'); } else { n.disarida = false; n.p = bosYer(O, p); n.v = [0, .4, 0]; gec(n, yercekimsiz(O) ? 'uc' : 'ucus', 'float'); } return true; }
+/** Bölümle birlikte giden ya da uzayda kalan hayvanlar listeden düşer. f(yer, hayvan) doğruysa. */
+export function hayvanAtildi(O, f) { const y = O.hy; if (!y) return; const L = y.L.filter(n => n.tas == null && f(n.p, n)); for (const n of L) { if (n.el) n.el = null; const i = y.L.indexOf(n); y.L.splice(i, 1); O.s.hayvan.splice(i, 1); O.s.kayip?.push(n.id); } if (L.length) { y.aktif = y.ozel = null; y.turler = y.turler.filter(t => t === 'inek' ? !O.s.inek.yok : y.L.some(n => n.tur === t)); for (const t in y.bekle) if (!y.turler.includes(t)) delete y.bekle[t]; } }
 export function hayvanAdim(O, dt) {
   const y = O.hy, s = O.s; if (!y || O.tahmin || !y.L.length) return; const uc = yercekimsiz(O);
   for (const i in y.yuk) y.yuk[i] *= Math.exp(-dt / D.bela.yukSon); sesler(O);
   if (uc !== !!y.uc) { y.uc = uc; if (uc) yercekimiGitti(O); else for (const n of y.L) if (n.hal === 'uc') { n.v = [n.v[0] * .4, 0, n.v[2] * .4]; gec(n, 'ucus', n.tur === 'tavuk' ? 'flap' : 'panic'); } }
-  if (!uc && !['istasyon', 'kalkis', 'uyku'].includes(s.evre)) { yonet(O, dt); ozelAdim(O, dt); } if (!uc) { if (y.turler.includes('tavuk') && y.turler.includes('inek')) inekYem(O, dt); }
+  if (!uc && !['istasyon', 'kalkis', 'uyku', 'varis'].includes(s.evre)) { yonet(O, dt); ozelAdim(O, dt); } if (!uc) { if (y.turler.includes('tavuk') && y.turler.includes('inek')) inekYem(O, dt); }
   if (y.turler.includes('tavuk')) { const h = y.suru.h; tavuk.suruAdim(O, dt); if (h !== y.suru.h) y.suru.no++; tavuk.ayir(O, dt); tavuk.yumurtaAdim(O, dt); }
   for (const n of y.L) {
-    n.t += dt; n.hiz = 0; if (n.tas) { tasinan(O, n, dt); continue; }
+    n.t += dt; n.hiz = 0; if (n.disarida) continue; if (n.tas) { tasinan(O, n, dt); continue; }
     if (n.atla) { const a = n.atla; a.t += dt; n.t -= dt; const k = Math.min(1, a.t / a.T); for (let i = 0; i < 3; i++) n.p[i] = a.a[i] + (a.b[i] - a.a[i]) * k; n.p[1] += Math.sin(k * Math.PI) * a.y; if (k >= 1) n.atla = null; continue; }
     if (n.bin) { const b = n.bin === 'inek' ? s.inek : bul(O, n.bin); if (b) { n.p = [b.p[0] - Math.sin(b.yaw) * .1, b.p[1] + (n.bin === 'inek' ? 1.28 : .42), b.p[2] - Math.cos(b.yaw) * .1]; n.yaw = b.yaw; vuruldu(O, n); } else n.bin = null; continue; }
     if (n.hal === 'uc') { suzul(O, n, dt); continue; } if (n.hal === 'ucus') { ucus(O, n, dt); continue; }
@@ -64,7 +68,7 @@ function sesler(O) { // ani sesler tavuğu dağıtır, bağırma maymunu ürküt
 function vuruldu(O, n) {
   if (n.tur !== 'maymun' || !n.el && !n.bin) return; for (const e of O.s.esya) if (e.havada && e.atan && Math.hypot(...e.v) > 3 && Math.hypot(e.p[0] - n.p[0], e.p[1] - n.p[1] - (n.klip === 'hang' ? -.35 : .35), e.p[2] - n.p[2]) < .6) { const i = e.atan - 1; e.v = e.v.map(v => v * -.25); de(O, 'maymun_vuruldu', n, { i }); if (n.bin) { n.bin = null; ucur(O, n, [0, 1.5, 0]); } else maymun.dusur(O, n, 'vuruldu', false); return; }
 }
-function yercekimiGitti(O) { const y = O.hy; y.aktif = null; y.ozel = null; for (const n of y.L) { if (n.tas) continue; if (n.hal === 'sikis') { tavuk.cikar(O, n); continue; } if (n.el) birak(O, n, [O.r.ara(-.3, .3), .3, O.r.ara(-.3, .3)]); n.atla = null; n.bin = null; n.sic = 0; n.sicak = null; const g = n.tur === 'tavuk' ? .9 : n.tur === 'maymun' ? 1.1 : .45; n.v = [O.r.ara(-g, g) * .5, O.r.ara(.35, .8), O.r.ara(-g, g)]; gec(n, 'uc', 'float'); } de(O, 'yercekimsiz', y.L[0]); }
+function yercekimiGitti(O) { const y = O.hy; y.aktif = null; y.ozel = null; for (const n of y.L) { if (n.tas || n.disarida) continue; if (n.hal === 'sikis') { tavuk.cikar(O, n); continue; } if (n.el) birak(O, n, [O.r.ara(-.3, .3), .3, O.r.ara(-.3, .3)]); n.atla = null; n.bin = null; n.sic = 0; n.sicak = null; const g = n.tur === 'tavuk' ? .9 : n.tur === 'maymun' ? 1.1 : .45; n.v = [O.r.ara(-g, g) * .5, O.r.ara(.35, .8), O.r.ara(-g, g)]; gec(n, 'uc', 'float'); } de(O, 'yercekimsiz', y.L[0]); }
 /** Yerçekimsiz: süzülür, duvardan seker. Tavuklar bütün gemiye yayılır; maymun itinerek hızlanır, yanından geçtiğinden kapar. */
 function suzul(O, n, dt) {
   const r = KATI[n.tur] + .06; for (let i = 0; i < 3; i++) n.p[i] += n.v[i] * dt; const e = [...n.p]; if (it(n.p, r, O.h.kutular, false, n.p[1], n.p[1] + .3)) for (let i = 0; i < 3; i++) if (Math.abs(n.p[i] - e[i]) > 1e-4) n.v[i] = Math.sign(n.p[i] - e[i]) * Math.max(.12, Math.abs(n.v[i]) * .8);
@@ -94,9 +98,9 @@ export function hayvanTut(O, o, g) { if (!o.tasi || !O.hy) return false; const n
 export function hayvanAdaylar(O, no) {
   const o = O.s.oy[no], L = [], ek = (id, p, m, sure, tur, yap, x) => L.push({ id, p, m, sure, tur, yap, ...x }); if (o.yer !== 'ic' || !O.s.hayvan) return L; const e = o.el && O.esya(o.el), y = O.hy, uzakta = O.tahmin || !y, G = uzakta ? O.s.hayvan : y.L;
   if (o.tasi) { const n = G.find(n => n.id === o.tasi); if (n) ek('h_birak', [o.p[0], o.p[1] + 1, o.p[2]], ['et_h_birak', { k: n.tur }], 0, 'push_button', () => birakKucak(O, n), { onem: -.45, yakin: 9 }); return L; }
-  for (const n of G) if (!n.tas && Math.abs(n.p[2] - o.p[2]) < 3 && n.hal !== 'ucus' && !(n.hal === 'uc' && n.tur !== 'tavuk' && !n.el)) M[n.tur].aday(O, n, o, e, ek);
-  if (!e) for (const q of (uzakta ? O.s.yumurta : y.yum) ?? []) if (!q.k && Math.abs(q.p[2] - o.p[2]) < 3) ek('h_yum_' + q.id, [q.p[0], q.p[1] + .08, q.p[2]], ['et_h_yumurta'], .8, 'drink', () => { const i = y.yum.findIndex(x => x.id === q.id); if (i < 0) return; y.yum.splice(i, 1); o.can = Math.min(O.d.olum.can, o.can + D.tavuk.yumurtaCan); de(O, 'yumurta_yendi', null, { p: [...q.p], i: o.i }); }, { onem: -.04 });
+  for (const n of G) if (!n.tas && n.hal !== 'dis' && Math.abs(n.p[2] - o.p[2]) < 3 && n.hal !== 'ucus' && !(n.hal === 'uc' && n.tur !== 'tavuk' && !n.el)) M[n.tur].aday(O, n, o, e, ek);
+  if (!e) for (const q of (uzakta ? O.s.yumurta : y.yum) ?? []) if (!q.k && Math.abs(q.p[2] - o.p[2]) < 3) ek('h_yum_' + q.id, [q.p[0], q.p[1] + .08, q.p[2]], ['et_h_yumurta'], .5, 'push_button', () => { const i = y.yum.findIndex(x => x.id === q.id); if (i < 0) return; y.yum.splice(i, 1); const e = O.esyaKoy('yumurta', o.p); e.el = o.i + 1; o.el = e.id; de(O, 'yumurta_alindi', null, { p: [...q.p], i: o.i }); }, { onem: -.04 });
   return L;
 }
 /** `sefer.js` sorunlar() biçimi */
-export function hayvanSorunlar(O) { const L = [], G = O.tahmin || !O.hy ? O.s.hayvan ?? [] : O.hy.L, ek = (n, onem, m, x) => L.push({ id: 'h_' + n.id, onem, p: [n.p[0], n.p[1] + .4, n.p[2]], m: [m, x ?? {}] }); for (const n of G) M[n.tur].sorun(O, { ...n, sicak: n.sicak ?? n.k }, ek); return L; }
+export function hayvanSorunlar(O) { const L = [], G = O.tahmin || !O.hy ? O.s.hayvan ?? [] : O.hy.L, ek = (n, onem, m, x) => L.push({ id: 'h_' + n.id, onem, p: [n.p[0], n.p[1] + .4, n.p[2]], m: [m, x ?? {}] }); for (const n of G) if (n.hal !== 'dis') M[n.tur].sorun(O, { ...n, sicak: n.sicak ?? n.k }, ek); return L; }

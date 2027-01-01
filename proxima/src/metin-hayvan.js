@@ -3,7 +3,7 @@ export const HAYVAN_METIN = {
   maymun: ['monkey', 'maymun'], tavuk: ['chicken', 'tavuk'], kedi: ['cat', 'kedi'], kopek: ['dog', 'köpek'], yumurta: ['egg', 'yumurta'], tablet: ['tablet', 'tablet'],
   // etkileşim
   et_h_takas: ['Trade the apple for: {k}', 'Elmayla takas et: {k}'], et_h_geri: ['Grab it back: {k}', 'Geri al: {k}'], et_h_elma: ['Give the monkey the apple', 'Elmayı maymuna ver'],
-  et_h_cikar: ['Hold: pull the chicken out', 'Basılı tut: tavuğu çekip çıkar'], et_h_cikar_dolu: ['Empty your hands to pull the chicken', 'Tavuğu çekmek için elini boşalt'], et_h_kis: ['Shoo the chickens', 'Tavukları kışkışla'], et_h_kucak: ['Pick up the {k}', 'Kucağına al: {k}'], et_h_birak: ['Put down the {k}', 'Yere bırak: {k}'], et_h_yumurta: ['Eat the egg (heals)', 'Yumurtayı ye (can verir)'],
+  et_h_cikar: ['Hold: pull the chicken out', 'Basılı tut: tavuğu çekip çıkar'], et_h_cikar_dolu: ['Empty your hands to pull the chicken', 'Tavuğu çekmek için elini boşalt'], et_h_kis: ['Shoo the chickens', 'Tavukları kışkışla'], et_h_kucak: ['Pick up the {k}', 'Kucağına al: {k}'], et_h_birak: ['Put down the {k}', 'Yere bırak: {k}'], et_h_yumurta: ['Pick up the egg', 'Yumurtayı al'],
   et_h_kedi: ['Hold: lift the cat, gently', 'Basılı tut: kediyi nazikçe kaldır'], et_h_kov: ['Shove the cat off (she scratches)', 'Kediyi it (tırmalar)'], et_h_kurtar: ['Save the {k}!', 'Kurtar: {k}!'],
   et_h_agiz: ['Pull it from the dog: {k}', 'Köpeğin ağzından al: {k}'], et_h_sev: ['Pet the dog', 'Köpeği sev'],
   // sorunlar

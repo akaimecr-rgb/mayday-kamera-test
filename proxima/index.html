@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Proxima</title>
-<meta name="claude:search" content="A 3D first-person comedy survival game for a desktop browser with keyboard and mouse. You are the untrained crew of a very old spaceship: leave Earth from a launch station, manage power from a handheld tablet, repair cables a hungry cow eats, guide sleepwalkers to bed, chase a thieving monkey, go outside through an airlock, and cross 4.24 light years to Proxima. One continuous voyage of about 90 minutes that is shuffled every time. English and Turkish. One to four players online.">
+<meta name="claude:search" content="A 3D first-person comedy survival game for a desktop browser with keyboard and mouse. You are the untrained crew of a very old spaceship: carry the last tree aboard, choose your stops on a star map, steer through debris, go out on a rope to collect parts, hold on to a drifting friend or cow, bolt upgrades onto the ship, grow food, and land on Proxima by hand. One voyage of about 80 minutes, different every time. English and Turkish. Online co-op needs the public version.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Twelve sleepers, two animals, zero training. Keep an old ship alive all the way to Proxima.">
+<meta name="description" content="The last tree, twelve sleepers, one bad ship. Keep an old ship alive all the way to Proxima.">
 <link rel="stylesheet" href="src/stil.css">
 <!-- GLB dokuları img ile açılsın: bazı sayfa kısıtları blob adresini fetch ile okutmaz -->
 <script>window.createImageBitmap = undefined;</script>
@@ -13,13 +13,13 @@
 <div id="arayuz">
   <div id="hud" hidden>
     <div id="buz"></div><div id="sis"></div>
-    <div id="ly"><b></b><span></span><em id="sayac" hidden></em></div>
+    <div id="cizgi"><div id="yol"><i></i><svg viewBox="0 0 30 14"><path d="M1 4h15l6-3 7 6-7 6-6-3H1l3-3z"/></svg></div><div id="ly"><b></b><span></span></div><div id="neden"></div><em id="sayac" hidden></em></div>
     <div id="bolge"><b></b><span></span></div>
-    <div id="ust"><div id="hedef"><div id="hYazi"></div><div class="cubuk" id="hCubuk"><i></i></div></div><div id="acil"></div></div>
+    <div id="ust"><div id="hedef"><div id="hYazi"></div><div id="hNeden"></div><div class="cubuk" id="hCubuk"><i></i></div></div><div id="acil"></div><div id="zincir" hidden></div></div>
     <div id="isaret"><svg viewBox="0 0 24 24"><path d="M12 3 21 20 12 15.6 3 20Z"/></svg><b></b></div>
     <div id="adlar"></div>
     <ul id="ekip"></ul>
-    <div id="durum"><div id="bip"><kbd>Tab</kbd><span></span></div><div id="dCanS" hidden><div class="sat"><span id="dCan"></span></div><div class="cubuk can"><i></i></div></div><div id="dHavaS" hidden><div class="sat"><span id="dHava"></span></div><div class="cubuk hava"><i></i></div></div></div>
+    <div id="durum"><div id="bip"><kbd>Tab</kbd><span></span></div><div id="dCanS" hidden><div class="sat"><span id="dCan"></span></div><div class="cubuk can"><i></i></div></div><div id="dTokS" hidden><div class="sat"><span id="dTok"></span></div><div class="cubuk tok"><i></i></div></div><div id="dHavaS" hidden><div class="sat"><span id="dHava"></span></div><div class="cubuk hava"><i></i></div></div></div>
     <div id="el"></div>
     <div id="nisan"></div>
     <div id="cek"><div class="cubuk"><i></i></div><b></b></div>

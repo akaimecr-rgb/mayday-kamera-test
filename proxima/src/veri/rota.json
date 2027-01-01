@@ -1,0 +1,14 @@
+{
+  "aciklama": "Durak havuzu: tehlike (o etabın havası da budur), ödül simgesi, ilk sütunda çıkabilir mi.",
+  "durak": {
+    "mezarlik": {"hava": [null], "odul": ["parca", "yakit"], "kolay": 1},
+    "kuyruklu": {"hava": ["buz"], "odul": ["su", "parca"], "kolay": 1},
+    "istasyon": {"hava": ["karanlik"], "odul": ["parca", "yiyecek"]},
+    "tohum": {"hava": [null, "manyetik"], "odul": ["tohum", "yiyecek"]},
+    "karadelik": {"hava": ["manyetik"], "odul": ["sapan", "parca"], "gec": 1},
+    "gunes": {"hava": ["firtina"], "odul": ["yakit", "pil"]},
+    "kargo": {"hava": [null], "odul": ["yiyecek", "parca"], "kolay": 1},
+    "benzin": {"hava": [null], "odul": ["yakit", "takas"], "kolay": 1},
+    "halkalar": {"hava": ["buz", null], "odul": ["parca", "su"]}
+  }
+}

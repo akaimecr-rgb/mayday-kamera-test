@@ -1,13 +1,14 @@
 // Tablet: herkeste bir tane. `o.tablet` = {pil, kir} (cepte), `o.tabAc` elde açık, `o.sayfa`. Düşünce `s.esya`da sıradan eşyadır (tur 'tablet', pil, kir). Geçitteki raf `s.raf` şarj eder, kırığı yavaşça onarır.
 import { uz3 } from './geo.js';
-import { kayit, salter, suc, motorYak, SISLER } from './sistemler.js';
+import { kayit, kilitliSis, salter, suc, motorYak, SISLER } from './sistemler.js';
 import { kolNe } from './bolge.js';
 import { kilitIste } from './kilit.js';
 import { hatBirak } from './istasyon.js';
+import { oyVer } from './rota.js';
 
 /** Girdideki `tb` sayısı bu listenin sırasıdır (ağdan bir bayt gider). */
-export const KOMUT = ['', 'ac', 'kapat', 'sayfa0', 'sayfa1', 'sayfa2', 'sayfa3', ...SISLER.map(k => 'sis_' + k), 'ahir', 'hk_ic', 'hk_dis', 'hk_zor'];
-export const SAYFA = ['guc', 'harita', 'kapi', 'kayit'];
+export const KOMUT = ['', 'ac', 'kapat', 'sayfa0', 'sayfa1', 'sayfa2', 'sayfa3', 'sayfa4', 'sayfa5', ...SISLER.map(k => 'sis_' + k), 'ahir', 'hk_ic', 'hk_dis', 'hk_zor', ...['rota', 'gelisim', 'kirilma'].flatMap(t => [0, 1, 2, 3].map(i => `oy_${t}_${i}`))];
+export const SAYFA = ['rota', 'guc', 'gelisim', 'harita', 'kapi', 'kayit'];
 export const yeniTablet = (pil = 100) => ({ pil, kir: false });
 export const calisan = o => !!o.tablet && !o.tablet.kir && o.tablet.pil > 0;
 const IRI = { sondurucu: 1, kutu: 1, kablo_makara: 1, saman: 1, goze: 1, levha: 1 };
@@ -23,7 +24,7 @@ export function tabletKomut(O, o, kod) {
   if (!o.tabAc) return; if (k.startsWith('sayfa')) { o.sayfa = +k[5]; return; }
   if (!calisan(o)) return red(o.tablet?.kir ? 'tablet_kirik' : 'tablet_bitik'); if (s.t - (o.tabB ?? -9) < O.d.tablet.islem) return; o.tabB = s.t; o.tabT = s.t;
   if (s.evre === 'istasyon' || s.evre === 'kalkis') return red('tablet_kalkis');
-  if (k.startsWith('sis_')) { const a = k.slice(4), q = kolNe(O, a); if (s.sis[q].bozuk) { red('sis_bozuk'); return; } salter(O, q, !s.sis[q].acik); if (q !== a) O.de('yanlis_kol', { k: a, q }); if (q === 'motor' && !s.sis.motor.acik && s.motor.yan) motorYak(O, false); }
+  if (k.startsWith('oy_')) { const [, t, n] = k.split('_'); oyVer(O, o, t, +n); return; } if (k.startsWith('sis_')) { const a = k.slice(4), q = kolNe(O, a); if (s.sis[q].bozuk) { red('sis_bozuk'); return; } salter(O, q, !s.sis[q].acik); if (q !== a) O.de('yanlis_kol', { k: a, q }); if (q === 'motor' && !s.sis.motor.acik && s.motor.yan) motorYak(O, false); }
   else if (k === 'ahir') O.ahirCevir(); else kilitIste(O, k.slice(3));
 }
 /** Cepteki ya da eldeki tablet düşer, eşya olur. */
@@ -44,8 +45,8 @@ export function tabletAdim(O, dt, L) {
   // yeni bir dert çıktı: cepteki tabletler öter
   if (L) { const y = L.filter(x => x.onem >= D.bipOnem).map(x => x.id), yeni = y.filter(k => !s.bipL?.includes(k)); s.bipL = y; if (yeni.length && !(s.t - (s.bipT ?? -99) < D.bip)) { s.bipT = s.t; const x = L.find(x => yeni.includes(x.id)); for (const o of s.oy) if (calisan(o) && o.yer !== 'yok' && !(o.olu > 0) && !o.tabAc) O.de('tablet_bip', { i: o.i, m: x.m }); } }
   // maymunun elindeki tablet: rastgele basar
-  for (const n of O.hy?.L ?? []) { if (n.tur !== 'maymun' || n.el?.tur !== 'tablet' || n.el.kir) { n.tbT = null; continue; } n.tbT = (n.tbT ?? O.r.ara(...D.maymun) * .5) - dt; if (n.tbT > 0 || s.evre !== 'bolge' && s.evre !== 'varis') continue; n.tbT = O.r.ara(...D.maymun);
-    const K = ['isik', 'yercekimi', 'oksijen', 'kriyo', 'kalkan'].filter(k => !s.sis[k].bozuk && !(s.kasten ?? []).includes(k)); if (!K.length) continue; const k = O.r.sec(K); salter(O, k, !s.sis[k].acik, 'maymun'); suc(O, 'maymun', 'maymun_basti', { k }); O.de('hayvan', { ne: 'maymun_basti', id: n.id, tur: n.tur, p: [...n.p], k, i: null }); }
+  for (const n of O.hy?.L ?? []) { if (n.tur !== 'maymun' || n.el?.tur !== 'tablet' || n.el.kir) { n.tbT = null; continue; } n.tbT = (n.tbT ?? O.r.ara(...D.maymun) * .5) - dt; if (n.tbT > 0 || s.evre !== 'yol') continue; n.tbT = O.r.ara(...D.maymun);
+    const K = ['isik', 'yercekimi', 'oksijen', 'kriyo', 'kalkan', 'motor'].filter(k => !s.sis[k].bozuk && !kilitliSis(O, k) && !(s.kasten ?? []).includes(k)); if (!K.length) continue; const k = O.r.sec(K); salter(O, k, !s.sis[k].acik, 'maymun'); suc(O, 'maymun', 'maymun_basti', { k }); O.de('hayvan', { ne: 'maymun_basti', id: n.id, tur: n.tur, p: [...n.p], k, i: null }); }
 }
 /** Rafta: bitik ya da kırık tableti bırak, dolusunu al. */
 export function rafAday(O, o, ek) {

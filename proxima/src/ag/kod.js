@@ -1,5 +1,6 @@
 // Durum kodlama: anlık görüntü (yuvarlanmış düz veri) → ikili fark. Fark, misafirin aldığını bildirdiği görüntüye göre yazılır (kayıp paket zinciri bozmaz).
 import { SOZLUK } from './sozluk.js';
+import { EVA_GIZLI } from '../cekirdek/eva/index.js';
 const SIRA = new Map(SOZLUK.map((s, i) => [s, i])), TE = new TextEncoder(), TD = new TextDecoder();
 const BOS = 0, HAYIR = 1, EVET = 2, TAM = 3, KESIR = 4, SOZ = 5, YAZI = 6, DIZI = 7, NESNE = 8, F_NESNE = 9, F_DIZI = 10, SIL = 11, KUCUK = 64;
 export class Yazar {
@@ -63,7 +64,7 @@ export function nisanEkle(g, goz) { if (goz && (goz[0] || goz[1] || goz[2])) { c
 
 // ---- anlık görüntü ----
 /** Yalnız ev sahibinin işine yarayan alanlar yollanmaz. */
-const GIZLI = new Set(['yol', 'yolH', 'yolT', 'yolBitti', 'kacT', 'goz', 'bak', 'tutAday', 'verAday', 'nazik', 'basiliydi', 'kosIstek', 'inekT', 'carpY', 'sus', 'sur', 'kudurT', 'baski', 'baskiT', 'ipDe', 'cekB', 'bagirT', 'birak', 'kap', 'uyan', 'uyanKim', 'uyanI', 'kalkti', 'atan', 'dolgu', 'ye', 'canT', 'donus', 'itiyor', 'kusurT', 'bkural', 'baskiL', 'itH', 'havasizT', 'calId', 'onarK', 'sonIs', 'bipL', 'bipT', 'emT', 'tabB', 'tabT', 'doluT', 'sonEva', 'kayitNo']), BIRIM = { p: 500, yaw: 500, govde: 500, q: 200, v: 100, pitch: 200, can: 1, aclik: 10, gecici: 10, sayac: 1000 };
+const GIZLI = new Set([...EVA_GIZLI, 'yol', 'yolH', 'yolT', 'yolBitti', 'kacT', 'goz', 'bak', 'tutAday', 'verAday', 'nazik', 'basiliydi', 'kosIstek', 'inekT', 'carpY', 'sus', 'sur', 'kudurT', 'baski', 'baskiT', 'ipDe', 'cekB', 'bagirT', 'birak', 'kap', 'uyan', 'uyanKim', 'uyanI', 'kalkti', 'atan', 'dolgu', 'ye', 'canT', 'donus', 'itiyor', 'kusurT', 'bkural', 'baskiL', 'itH', 'havasizT', 'calId', 'onarK', 'sonIs', 'bipL', 'bipT', 'emT', 'tabB', 'tabT', 'doluT', 'sonEva', 'kayitNo']), BIRIM = { p: 500, yaw: 500, govde: 500, q: 200, v: 100, pitch: 200, can: 1, aclik: 10, itici: 1, isi: 50, ucT: 2, hava: 2, gecici: 10, sayac: 1000 };
 function nic(x, k) {
   if (typeof x === 'number') { if (Number.isInteger(x)) return x; if (!isFinite(x)) return 0; const b = BIRIM[k] ?? 100; return Math.round(x * b) / b + 0; }
   if (Array.isArray(x)) return x.map(y => nic(y, k)); if (x && typeof x === 'object') { const o = {}; for (const a in x) if (!GIZLI.has(a) && x[a] !== undefined) o[a] = nic(x[a], a); return o; } return x ?? null;

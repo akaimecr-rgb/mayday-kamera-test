@@ -1,7 +1,7 @@
 // ODA: kim var, adı, rengi, hazır mı; sefer başlatma, düşen oyuncunun yerini 2 dk saklama, konuşma sinyallerini aktarma. DOM yok.
 import { EvSahibi } from './ev.js';
 import { Misafir } from './misafir.js';
-export const AG_SURUM = 4, EN_COK = 4, YER_SAKLA = 120, SESSIZLIK = 15;
+export const AG_SURUM = 5, EN_COK = 4, YER_SAKLA = 120, SESSIZLIK = 15;
 /** İlk dördü herkese açık (turuncu, petrol, hardal, mor); gerisi seyir defteri doldukça açılır. Güç vermez. */
 export const RENKLER = ['#D9561E', '#2FA39A', '#E0A526', '#7B4FB0', '#C2334A', '#4C78C9', '#7FA63A', '#E8E1D0', '#2B3236'], RENK_ACIK = 4, RENK_ESIK = [8, 16, 26, 38, 52];
 const adTemiz = s => String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, 14) || 'Crew', coz = s => { try { const x = JSON.parse(s); return x && typeof x === 'object' ? x : null; } catch { return null; } };

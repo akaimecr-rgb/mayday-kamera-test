@@ -26,13 +26,15 @@ export function kilitAdim(O, dt) {
   if (K.zor) { K.ic = Math.min(1, K.ic + dt * 1.5); K.dis = Math.min(1, K.dis + dt * 1.5); K.bas = Math.max(.1, K.bas - dt); s.oks = Math.max(0, s.oks - D.hava * dt); s.govde -= D.govde * dt; s.sarsinti = Math.max(s.sarsinti, .3); esyaEm(O, dt); }
   else if (K.is === 'dis') { if (K.ic > 0) K.ic = Math.max(0, K.ic - dt / D.kapi); else if (K.bas > 0) K.bas = Math.max(0, K.bas - dt / D.basinc); else if ((K.dis = Math.min(1, K.dis + dt / D.kapi)) >= 1) K.is = null; }
   else if (K.is === 'ic') { if (K.dis > 0) K.dis = Math.max(0, K.dis - dt / D.kapi); else if (K.bas < 1) K.bas = Math.min(1, K.bas + dt / D.basinc); else if ((K.ic = Math.min(1, K.ic + dt / D.kapi)) >= 1) K.is = null; }
-  if (e.dis === 0 && K.dis > 0) O.de('kilit_kapi', { ne: 'dis', acik: true }); if (e.dis > 0 && K.dis === 0) O.de('kilit_kapi', { ne: 'dis', acik: false }); if (e.ic === 0 && K.ic > 0) O.de('kilit_kapi', { ne: 'ic', acik: true }); if (e.ic === 1 && K.ic < 1) O.de('kilit_kapi', { ne: 'ic', acik: false });
+  if (e.dis === 0 && K.dis > 0) { O.de('kilit_kapi', { ne: 'dis', acik: true }); hayvanKacar(O, K.zor ? 9 : 4.5); } if (e.dis > 0 && K.dis === 0) O.de('kilit_kapi', { ne: 'dis', acik: false }); if (e.ic === 0 && K.ic > 0) O.de('kilit_kapi', { ne: 'ic', acik: true }); if (e.ic === 1 && K.ic < 1) O.de('kilit_kapi', { ne: 'ic', acik: false });
   if (e.bas !== K.bas && (e.bas === 1 || e.bas === 0)) O.de('kilit_basinc', { yon: K.bas < e.bas ? -1 : 1 });
   // giysisiz içerideyken boşaldı
   if (K.bas < .35) for (const o of odadakiler(O)) if (!o.giysi) { const kendi = K.kim === 'sen' && K.i === o.i; if (O.yarala(o, D.vakum * dt, 'vakum')) { kayit(O, 'vakum', { kim: K.kim ?? 'gemi', i: K.i, h: o.i }); suc(O, K.kim ?? 'sen', kendi ? 'vakum_kendi' : 'vakum', { i: K.i }); } }
 }
 /** Zorla açık kilide doğru emiş ivmesi (yalnız geçitte ve odada). */
 export function emis(O, p) { const K = O.s.hk; if (!K?.zor || K.dis < .5 || K.ic < .5 || p[2] < -6 || p[2] > 2) return null; const G = O.d.kilit.emis, dx = Math.max(.5, 8.4 - p[0]), dz = p[0] < 5.4 ? -2 - p[2] : 0, u = Math.hypot(dx, dz) || 1, g = G * kis(1.25 - (5 - Math.min(5, p[0])) / 11, .3, 1.25) * (p[0] > 4.6 ? 1.7 : 1); return [dx / u * g, dz / u * g]; }
+/** Dış kapı açılırken kilidin yanında başıboş süzülen hayvan da dışarı gider: önce inek. */
+function hayvanKacar(O, R) { const s = O.s, n = s.inek, yk = p => uz2(p, [5, 0, -2]) < R; if (!n.yok && !n.disarida && n.hal !== 'cek' && yk(n.p)) { O.hayvanDisari('inek'); return; } const h = (s.hayvan ?? []).find(h => !h.tas && h.hal !== 'dis' && yk(h.p)); if (h) O.hayvanDisari(h.id); }
 function esyaEm(O, dt) { const s = O.s, K = s.hk; if (K.dis < .6 || (K.emT = (K.emT ?? 0) - dt) > 0) return; K.emT = .45; let en = null, eu = 6; for (const e of s.esya) if (!e.el && !e.kemer && !e.dis && !e.yolcu) { const u = uz2(e.p, [5, 0, -2]); if (u < eu) { eu = u; en = e; } } if (en) uzayaAt(O, en); }
 /** Eşya dışarı uçar: artık dış uzayda, geminin yanında süzülür. */
 export function uzayaAt(O, e) { const g = O.h.v.dis.giris; e.dis = true; e.havada = true; e.p = [g[0] + .5, g[1] + 1 + O.r.ara(-.3, .8), g[2] + O.r.ara(-.6, .6)]; e.v = [O.r.ara(.5, 1.4), O.r.ara(-.15, .3), O.r.ara(-.3, .3)]; O.de('uzaya', { id: e.id, tur: e.tur }); }

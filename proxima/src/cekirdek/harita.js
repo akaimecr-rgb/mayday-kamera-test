@@ -29,6 +29,14 @@ export class Harita {
     }
     return L;
   }
+  /** Kurulan yeniliğin kutuları katı olur (bir kez). */
+  ekle(id, L) { const K = (this.ekli ??= new Set()); if (K.has(id)) return; K.add(id); for (const k of L) { this.kutular.push({ ...k, ad: 'gel_' + id }); this.izInsan.isle(k, 1); this.izInek.isle(k, 1); } }
+  /** Atılan bölüm: koridor tüp olarak kalır, panel duvara taşınır. Ev sahibinde ve misafirde aynı çağrı; ikinci kez etkisizdir. */
+  atik(id) {
+    if (!id || this.atilan === id) return; this.atilan = id; const o = this.odalar.find(o => o.id === id); if (!o) return; const z = (o.a + o.b) / 2, h = (o.b - o.a) / 2, v = this.v = { ...this.v, paneller: { ...this.v.paneller } };
+    for (const x of [-1, 1]) this.kutular.push({ c: [x * 1.5, 1.8, z], h: [.12, 1.8, h], ad: 'tup' }); for (const I of [this.izInsan, this.izInek]) for (const x of [-1, 1]) I.isle({ c: [x * 3.4, 1, z], h: [2.05, 1, h] }, 1);
+    for (const k in v.paneller) { const p = v.paneller[k]; if (p[2] > o.a && p[2] < o.b) v.paneller[k] = [Math.sign(p[0]) * 1.36, p[1], p[2]]; }
+  }
   oda(z) { for (const o of this.odalar) if (z < o.b) return o.id; return this.odalar.at(-1).id; }
   odaOrta(id) { const o = this.odalar.find(o => o.id === id); return [0, 0, (o.a + o.b) / 2]; }
   bolmede(p, pay = 0) { const b = this.v.ahirBolme; return p[0] > b.x0 - pay && p[2] > b.z0 - pay && p[2] < b.z1 + pay; }

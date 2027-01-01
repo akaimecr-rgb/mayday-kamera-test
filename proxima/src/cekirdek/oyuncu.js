@@ -1,6 +1,6 @@
 // Oyuncu: yürüme/koşma/yüzme, tutma-fırlatma, etkileşimler. Girdi dışarıdan gelir (klavye, bot ya da ağ).
 import { aciYakla, isin, it, kis, uz2, uz3 } from './geo.js';
-import { calisir, dok, motorYak, onar, salter, suc, yercekimsiz } from './sistemler.js';
+import { calisir, dok, kilitliSis, motorYak, onar, salter, suc, yercekimsiz } from './sistemler.js';
 import { cekBasla, inekAgiz } from './inek.js';
 import { gurultu, uyandir, yonlendir } from './yolcu.js';
 import { kolNe } from './bolge.js';
@@ -9,8 +9,13 @@ import { emis, kilitBagli, kilitIste, kilitSinir, odada, uzayaAt } from './kilit
 import { iriMi, rafAday, tabletKomut, tabletTak } from './tablet.js';
 import { disAdaylar } from './dis.js';
 import { YAMA } from './sefer.js';
+import { gelAdaylar } from './gelisim.js';
+import { seraAdaylar } from './sera.js';
+import { oyCevir } from './rota.js';
+import { yukHiz } from './yuk.js';
+import { pxAdaylar, pxSinir } from './inis.js';
 
-export const oyuncuKur = (i, p) => ({ i, p: [...p], v: [0, 0, 0], yaw: 0, pitch: 0, govde: Math.PI, yer: 'ic', el: null, kemer: null, sersem: 0, sersemTur: null, kilavuz: null, cek: false, kosuyor: false, kullan: false, kul: null, kahve: 0, hava: 0, yerde: true, hiz: 0, hedef: null, can: 100, canT: 0, olu: 0, beden: 'murettebat', no: null, bagli: true, giysi: true, tablet: null, tabAc: false, sayfa: 0, ip: false, ucus: false, hat: null, koltuk: null, kapsul: null });
+export const oyuncuKur = (i, p) => ({ i, p: [...p], v: [0, 0, 0], yaw: 0, pitch: 0, govde: Math.PI, yer: 'ic', el: null, kemer: null, sersem: 0, sersemTur: null, kilavuz: null, cek: false, kosuyor: false, kullan: false, kul: null, kahve: 0, hava: 0, yerde: true, hiz: 0, hedef: null, can: 100, canT: 0, olu: 0, beden: 'murettebat', no: null, bagli: true, giysi: true, tablet: null, tabAc: false, sayfa: 0, ip: false, ucus: false, hat: null, koltuk: null, kapsul: null, tok: 72, yas: 0 });
 export const KEMERE_SIGAR = ['anahtar', 'bant', 'sigorta', 'tornavida', 'fener', 'elma', 'terlik'];
 const ag = iriMi;
 
@@ -29,22 +34,24 @@ function hareket(O, o, g, dt) {
   const s = O.s, D = O.d.oyuncu, uc = o.yer === 'dis' || o.yer === 'ic' && yercekimsiz(O); o.yaw = g.yaw ?? o.yaw; o.pitch = g.pitch ?? o.pitch; o.goz = g.goz ?? null; o.bak = g.bak ?? null;
   o.kahve = Math.max(0, o.kahve - dt); o.kullan = !!g.kullan; const e0 = o.el && O.esya(o.el);
   if (o.sersem > 0) { o.sersem -= dt; o.kosuyor = false; o.kul = null; if (o.sersem <= 0) o.sersemTur = null; }
+  const dum = s.ucus && s.ucus.dumen === o.i && o.yer === 'ic'; o.gir = dum ? { yan: g.yan ?? 0, ileri: g.ileri ?? 0, dikey: g.dikey ?? 0, kos: !!g.kos } : null; if (dum) { const K = O.M.ucus.DUMEN?.dur; o.v[0] = o.v[1] = o.v[2] = 0; o.hiz = 0; o.kosuyor = false; o.yerde = true; if (K) { const k = Math.min(1, dt * 8); for (let i = 0; i < 3; i++) o.p[i] += (K[i] - o.p[i]) * k; } o.govde = aciYakla(o.govde, Math.PI, Math.min(1, dt * 8)); return o.sersem > 0; }
+  if (o.yer === 'dis' && O.M.eva.evaHareket?.(O, o, g, dt)) return o.sersem > 0;
   if (o.koltuk != null || o.kapsul != null) { o.v[0] = o.v[1] = o.v[2] = 0; o.hiz = 0; o.kosuyor = false; o.yerde = true; o.itiyor = false; const K = o.koltuk != null ? O.h.v.ist.koltuk[o.koltuk].p : O.h.kapsuller[o.kapsul - 1].p; o.p[0] = K[0]; o.p[1] = K[1]; o.p[2] = K[2]; o.govde = o.koltuk != null ? Math.PI : K[0] > 0 ? -Math.PI / 2 : Math.PI / 2; return o.sersem > 0; }
   const ser = o.sersem > 0; let f = ser ? 0 : g.ileri ?? 0, y = ser ? 0 : g.yan ?? 0; const n = Math.hypot(f, y); if (n > 1) { f /= n; y /= n; }
-  const kos = !!g.kos && n > .1 && !ser && !o.cek && !o.tabAc; o.kosIstek = kos;
-  let hiz = (kos ? D.kos : D.yuru) * (e0 && ag(e0.tur) || o.hat ? D.agir : 1) * (o.kahve > 0 ? D.kahveHiz : 1) * (s.oks < 25 ? .75 : 1);
+  const kos = !!g.kos && (o.tok ?? 99) >= O.d.aclik.ac * .5 && n > .1 && !ser && !o.cek && !o.tabAc; o.kosIstek = kos;
+  let hiz = (kos ? D.kos : D.yuru) * (e0 && ag(e0.tur) ? D.agir : 1) * (o.hat ? yukHiz(O, o) : 1) * (o.kahve > 0 ? D.kahveHiz : 1) * (s.oks < 25 ? .75 : 1) * ((o.tok ?? 99) < O.d.aclik.ac ? O.d.aclik.yavas : 1);
   if (o.kilavuz) hiz = kos ? D.yonlendir * 1.8 : D.yonlendir; if (o.tabAc) hiz *= .75; if (o.cek) { f = y = 0; }
   const si = Math.sin(o.yaw), co = Math.cos(o.yaw), v = o.v;
   if (!uc) {
     const hx = (-si * f + co * y) * hiz, hz = (-co * f - si * y) * hiz + (o.yer === 'ic' ? itis(O) : 0), k = 1 - Math.exp(-dt * (o.yerde ? D.ivme : 2.5)); v[0] += (hx - v[0]) * k; v[2] += (hz - v[2]) * k;
-    const em = o.yer === 'ic' && emis(O, o.p); if (em) { v[0] += em[0] * dt; v[2] += em[1] * dt; } v[1] -= 9.8 * (o.yer === 'ist' ? 1 : s.g) * dt; if (o.yerde && g.zipla && !ser && !o.cek && !o.kilavuz) { v[1] = D.zipla; o.yerde = false; O.de('zipla', { i: o.i }); }
+    const em = o.yer === 'ic' && emis(O, o.p); if (em) { v[0] += em[0] * dt; v[2] += em[1] * dt; } v[1] -= 9.8 * (o.yer === 'ic' ? s.g : 1) * dt; if (o.yerde && g.zipla && !ser && !o.cek && !o.kilavuz) { v[1] = D.zipla; o.yerde = false; O.de('zipla', { i: o.i }); }
   } else {
     const dis = o.yer === 'dis', hz = dis && !!g.kos && (n > .1 || !!g.dikey) && !ser, iv = (dis ? O.d.eva.ivme * (hz ? 1.7 : 1) : D.yuzIvme) * (o.ucus ? .06 : 1), em = !dis && emis(O, o.p); if (hz && !O.tahmin) o.hava = Math.max(0, o.hava - O.d.eva.hizliHava * dt); if (em) { v[0] += em[0] * dt * .55; v[2] += em[1] * dt * .55; } const sp = Math.sin(o.pitch), cp = Math.cos(o.pitch), d = ser ? 0 : g.dikey ?? 0;
     v[0] += (-si * cp * f + co * y) * iv * dt; v[1] += (sp * f + d) * iv * dt; v[2] += (-co * cp * f - si * y) * iv * dt;
     const m = o.ucus ? 1 : Math.exp(-dt * (dis ? (n < .1 && !d ? .8 : O.d.eva.surtunme) : n < .1 && !d ? D.yuzTutun : D.yuzSurtunme)), ust = o.ucus ? 99 : (dis ? O.d.eva.hiz * (hz ? O.d.eva.hizli : 1) + (o.sersem > 0 || s.motor.yan ? 9 : 0) : D.yuz) * (o.kilavuz ? .4 : 1), h = Math.hypot(...v); const kk = m * (h > ust ? ust / h : 1); v[0] *= kk; v[1] *= kk; v[2] *= kk; o.yerde = false;
   }
-  o.itiyor = n > .1; const once = [...o.p]; for (let i = 0; i < 3; i++) o.p[i] += v[i] * dt;
-  if (o.yer === 'dis') disSinir(O, o); else if (o.yer === 'ist') istSinir(O, o); else { icSinir(O, o, uc, once); const it_ = itis(O); if (it_ > 1) { const h = (o.p[2] - once[2]) / dt; o.itH = Math.max(h, (o.itH ?? 0) - 9 * dt); if (o.itH > 1.6 && h < .5) { o.itH = 0; v[2] *= -.3; O.sersemlet(o, 1.1, 'itildi'); } } }
+  if (o.yer === 'ic' && s.ucus) savrulma(O, o, dt, uc, ser); o.itiyor = n > .1; const once = [...o.p]; for (let i = 0; i < 3; i++) o.p[i] += v[i] * dt;
+  if (o.yer === 'dis') disSinir(O, o); else if (o.yer === 'ist') istSinir(O, o); else if (o.yer === 'px') pxSinir(O, o); else { icSinir(O, o, uc, once); const it_ = itis(O); if (it_ > 1) { const h = (o.p[2] - once[2]) / dt; o.itH = Math.max(h, (o.itH ?? 0) - 9 * dt); if (o.itH > 1.6 && h < .5) { o.itH = 0; v[2] *= -.3; O.sersemlet(o, 1.1, 'itildi'); } } }
   o.hiz = Math.hypot(v[0], v[2]); o.kosuyor = kos && o.hiz > (o.kilavuz ? 1.15 : D.yuru * 1.15) && !uc;
   if (uc && o.yer === 'ic' && kos && Math.hypot(...v) > 2.6) o.kosuyor = true;
   // gövde yönü
@@ -59,6 +66,8 @@ function hareket(O, o, g, dt) {
   if (o.kilavuz && (!g.kullan || ser)) { o.kilavuz = null; }
   return ser;
 }
+/** Gemi savrulunca içindekiler de savrulur: uçuş modülünün ivmesi. Sert çarpmada tutunmayan düşer. */
+function savrulma(O, o, dt, uc, ser) { const a = O.s.ucus.ivme; if (!a) return; const h = Math.hypot(a[0], a[2]), k = uc ? .55 : h > 2.2 ? 1 : .25; o.v[0] += a[0] * k * dt; o.v[2] += a[2] * k * dt; if (uc) o.v[1] += a[1] * .4 * dt; if (!uc && !ser && !O.tahmin && h > 6.5 && o.kosuyor) O.sersemlet(o, 1, 'savruldu'); }
 function disSinir(O, o) {
   if (!o.ip) { it(o.p, .6, O.h.v.dis.kutular, false, o.p[1] + .1, o.p[1] + 1.2); o.ipU = 0; o.ipDe = 0; return; }
   const H = O.h.v.dis, r = H.ip; it(o.p, .6, H.kutular, false, o.p[1] + .1, o.p[1] + 1.2); const dx = o.p[0] - H.giris[0], dy = o.p[1] - H.giris[1], dz = o.p[2] - H.giris[2], u = Math.hypot(dx, dy, dz); o.ipU = u / r;
@@ -78,7 +87,7 @@ function icSinir(O, o, uc, once) {
   if (p[1] <= 0) { if (!o.yerde && o.v[1] < -2.2) { O.de('kondu', { i: o.i, v: -o.v[1] }); if (o.v[1] < -6.2 || o.dususte) { O.sersemlet(o, O.d.yercekimi.dusmeSersem, 'dustu'); } } o.dususte = false; p[1] = 0; if (o.v[1] < 0) o.v[1] = 0; o.yerde = !uc; }
   if (p[1] > T - D.boy) { p[1] = T - D.boy; if (o.v[1] > 0) o.v[1] *= -.2; }
   // inek ve yolcular katı
-  const n = s.inek; let dok = false; for (const k of n.yok ? [] : [-.55, .1, .75]) { const q = [n.p[0] + Math.sin(n.yaw) * k, 0, n.p[2] + Math.cos(n.yaw) * k], u = uz2(p, q), R = (.5 + r) * (o.inekT > 1.2 ? Math.max(.25, 1.6 - o.inekT * .5) : 1); if (u < R && Math.abs(p[1] - n.p[1]) < 1.4 && u > .001) { dok = true; const ax = (p[0] - q[0]) / u, az = (p[2] - q[2]) / u; p[0] += ax * (R - u); p[2] += az * (R - u); if (o.itiyor && !['ye', 'cek', 'panel_ac', 'uc'].includes(n.hal)) { n.p[0] -= ax * .012; n.p[2] -= az * .012; O.duvardan(n.p, .5); } } }
+  const n = s.inek; let dok = false; for (const k of n.yok || n.disarida ? [] : [-.55, .1, .75]) { const q = [n.p[0] + Math.sin(n.yaw) * k, 0, n.p[2] + Math.cos(n.yaw) * k], u = uz2(p, q), R = (.5 + r) * (o.inekT > 1.2 ? Math.max(.25, 1.6 - o.inekT * .5) : 1); if (u < R && Math.abs(p[1] - n.p[1]) < 1.4 && u > .001) { dok = true; const ax = (p[0] - q[0]) / u, az = (p[2] - q[2]) / u; p[0] += ax * (R - u); p[2] += az * (R - u); if (o.itiyor && !['ye', 'cek', 'panel_ac', 'uc'].includes(n.hal)) { n.p[0] -= ax * .012; n.p[2] -= az * .012; O.duvardan(n.p, .5); } } }
   // öbür mürettebat: ikisi de yarı yarıya yer açar, yürüyen duranı iter
   for (const q of s.oy) { const w = O.tahminYer?.[q.i] ?? q.p; if (q === o || q.i === o.i || q.yer !== 'ic' || q.koltuk != null || q.kapsul != null || q.olu > 0 || Math.abs(p[1] - w[1]) > 1.2) continue; const u = uz2(p, w), R = r * 2 * .92; if (u >= R) continue; let ax = u > .001 ? (p[0] - w[0]) / u : o.i < q.i ? 1 : -1, az = u > .001 ? (p[2] - w[2]) / u : 0; const m = O.tahmin ? Math.min(.02, (R - u) / 2) : (R - u) / 2; p[0] += ax * m; p[2] += az * m; if (!O.tahmin) { q.p[0] -= ax * m; q.p[2] -= az * m; O.duvardan(q.p, r); } }
   o.inekT = dok && o.itiyor ? (o.inekT ?? 0) + 1 / 60 : Math.max(0, (o.inekT ?? 0) - 1 / 30); // sıkışma yok: ısrarla itersen yer açılır
@@ -109,9 +118,10 @@ export function verAdayi(O, o) {
   for (const q of O.s.oy) { if (q.i === o.i || q.yer !== o.yer || q.el || q.hat || q.tasi || q.tabAc || q.kilavuz || q.cek || q.olu > 0 || q.sersem > 0 || q.koltuk != null || q.kapsul != null) continue; const p = O.tahminYer?.[q.i] ?? q.p; if (uz3(p, o.p) > 1.9) continue; for (const y of [.55, .95, 1.2]) { const w = [p[0] - g[0], p[1] + y - g[1], p[2] - g[2]], k = (w[0] * d[0] + w[1] * d[1] + w[2] * d[2]) / (Math.hypot(...w) || 1); if (k > ek) { ek = k; en = q.i; } } }
   return en;
 }
+const s_dum = (O, o) => O.s.ucus?.dumen === o.i;
 function tutma(O, o, g, ser) {
   o.tutAday = ser || o.el ? null : tutmaAdayi(O, o); o.verAday = ser ? null : verAdayi(O, o); if (ser) return;
-  if (O.hm?.hayvanTut?.(O, o, g)) return; if (o.hat) { if (g.tut || g.firlat) hatBirak(O, o); return; }
+  if (O.hm?.hayvanTut?.(O, o, g)) return; if (o.hat) { if (g.tut || g.firlat) hatBirak(O, o, false, g.firlat ? g.guc ?? 1 : 0); return; } if (o.yer === 'px') return; if (s_dum(O, o)) return;
   if (g.tut) { if (o.el && o.verAday != null) ver(O, o, O.s.oy[o.verAday]); else if (o.el) birak(O, o, 0); else if (o.tutAday && !o.kilavuz && !o.cek) { if (o.tutAday.tur === 'tablet') tabletTak(O, o, o.tutAday); else al(O, o, o.tutAday); } }
   if (g.firlat && o.el && O.esya(o.el).tur !== 'sondurucu') birak(O, o, g.guc ?? 1);
   if (g.kemer && !o.kilavuz) { const e = o.el && O.esya(o.el); if (!e || (KEMERE_SIGAR.includes(e.tur) && !e.dolu)) { const k = o.kemer; o.kemer = o.el; o.el = k; if (e) { e.el = null; e.kemer = o.i + 1; } if (k) { const q = O.esya(k); q.kemer = null; q.el = o.i + 1; } if (e || k) O.de('kemer', { i: o.i }); } else O.de('red', { neden: 'kemere_sigmaz' }); }
@@ -144,18 +154,21 @@ function adaylar_(O, o) {
   if (o.koltuk != null) { ek('kalk', ben, ['et_kemer_coz'], .5, 'push_button', () => { const z = o.p[2]; o.koltuk = null; o.p = [Math.sign(o.p[0]) * .6, 0, z]; O.de('kemer_cozdu', { i: o.i }); }, { yakin: 9 }); return L; }
   if (o.kapsul != null) { if (s.uyku?.hal !== 'gec') ek('kapsulden', ben, ['et_kapsul_cik'], .6, 'push_button', () => { const k = h.kapsuller[o.kapsul - 1]; o.kapsul = null; o.p = [...k.dur]; }, { yakin: 9 }); return L; }
   if (o.yer === 'ist') { istAdaylar(O, o, ek); return L; }
-  if (s.ist || s.evre === 'kalkis') { if (s.evre !== 'bolge') h.v.ist.koltuk.forEach((k, n) => { if (!s.oy.some(q => q.koltuk === n)) ek('koltuk_' + n, [k.p[0], .9, k.p[2]], ['et_koltuk'], O.d.tempo.otur, 'push_button', () => { O.elindekiniBirak(o); o.koltuk = n; O.de('oturdu', { i: o.i }); }, { onem: .06, yakin: 1.4 }); }); if (s.ist) ek('istasyona', I.hava_kilidi.p, [s.ist.mod === 'terk' ? 'et_istasyon' : 'et_istasyon_geri'], 1, 'push_button', () => { if (o.beden === 'yolcu' && !o.giysi && s.ist.mod === 'terk') O.de('red', { neden: 'giysi_yok' }); else istasyonaGec(O, o); }, { onem: .05 }); }
+  if (o.yer === 'px') { pxAdaylar(O, o, ek); return L; }
+  if (s.ist || s.evre === 'kalkis' || s.evre === 'inis') { h.v.ist.koltuk.forEach((k, n) => { if (!s.oy.some(q => q.koltuk === n)) ek('koltuk_' + n, [k.p[0], .9, k.p[2]], ['et_koltuk'], O.d.tempo.otur, 'push_button', () => { O.elindekiniBirak(o); o.koltuk = n; O.de('oturdu', { i: o.i }); }, { onem: .06, yakin: 1.4 }); }); if (s.ist) ek('istasyona', I.hava_kilidi.p, ['et_istasyon_geri'], 1, 'push_button', () => istasyonaGec(O, o), { onem: .05 }); }
   if (s.uyku?.hal === 'bekle') for (const k of h.kapsuller) if (!s.oy.some(q => q.kapsul === k.no) && s.yolcu[k.no - 1].hal === 'uyur') ek('kapsul_' + k.no, [k.dur[0] + (k.p[0] - k.dur[0]) * .5, 1, k.p[2]], ['et_kapsul'], O.d.tempo.kapsul, 'push_button', () => { O.elindekiniBirak(o); o.kapsul = k.no; O.de('kapsule_girdi', { i: o.i }); }, { onem: .08, yakin: 1.4 });
   if (o.yer === 'dis') {
-    const H = h.v.dis; disAdaylar(O, o, ek);
+    const H = h.v.dis; disAdaylar(O, o, ek); L.push(...(O.M.eva.evaAdaylar(O, o.i) ?? []));
     if (s.hk.dis > .8) ek('iceri', H.giris, ['et_iceri'], .5, 'push_button', () => { if (s.oy.filter(q => odada(q) && !(q.olu > 0)).length >= O.d.kilit.kisi) O.de('red', { neden: 'kilit_dolu' }); else O.iceriGir(o); }, { erisim: 3.4, yakin: 2.6 }); else ek('kilit_cagir', H.giris, [s.hk.is === 'dis' ? 'et_kilit_bekle' : 'et_kilit_cagir'], 0, 'push_button', s.hk.is === 'dis' ? null : () => kilitIste(O, 'dis'), { erisim: 3.4, yakin: 2.6 }); return L;
   }
   if (odada(o)) { const K = s.hk, p = I.kilit_oda.p, dis = K.is === 'ic' || !K.is && K.dis < .5; ek('kilit_oda', p, [K.zor ? 'et_kilit_iptal' : dis ? (o.giysi ? (o.ip ? 'et_kilit_dis' : 'et_kilit_dis_ipsiz') : 'et_kilit_dis_pijama') : 'et_kilit_ic'], .4, 'push_button', () => kilitIste(O, K.zor || !dis ? 'ic' : 'dis'), { yakin: 2.4, erisim: 3 }); return L; }
+  if (s.ucus) { const U = O.M.ucus.ucusAdaylar(O, o.i) ?? []; if (s.ucus.dumen === o.i) return U; L.push(...U); }
+  L.push(...(O.M.eva.evaAdaylar(O, o.i) ?? [])); gelAdaylar(O, o, ek); seraAdaylar(O, o, ek); if (s.evre === 'varis') return L.filter(a => !['ye', 'sula', 'yaprak'].includes(a.id));
   // pano
-  h.v.pano.sira.forEach((k, i) => ek('salter_' + k, h.panoKol(i), s.karisik && s.bolge === 'manyetik' && k !== 'motor' ? ['et_karisik', { k }] : [s.sis[k].acik ? 'et_kapat' : 'et_ac', { k }], 0, 'pull_lever', () => { const q = kolNe(O, k); salter(O, q, !s.sis[q].acik); if (q !== k) O.de('yanlis_kol', { k, q }); if (!s.sis[k].acik && k === 'motor' && s.motor.yan) motorYak(O, false); }, { salter: true, erisim: 1.9, yakin: 0 }));
+  h.v.pano.sira.forEach((k, i) => ek('salter_' + k, h.panoKol(i), s.karisik && s.bolge === 'manyetik' && k !== 'motor' ? ['et_karisik', { k }] : [kilitliSis(O, k) ? 'et_kilitli' : s.sis[k].acik ? 'et_kapat' : 'et_ac', { k }], 0, 'pull_lever', () => { const q = kolNe(O, k); salter(O, q, !s.sis[q].acik); if (q !== k) O.de('yanlis_kol', { k, q }); if (!s.sis[k].acik && k === 'motor' && s.motor.yan) motorYak(O, false); }, { salter: true, erisim: 1.9, yakin: 0 }));
   // paneller
   for (const [k, p] of Object.entries(h.v.paneller)) {
-    const x = s.sis[k]; if (!x.bozuk) { if (x.gecici > 0 && t === 'bant') ek('bantla_' + k, p, ['et_bant_tazele', { k }], T.bant, 'repair', () => onarBant(O, k)); else if (x.gecici > 0 && t === 'kablo_makara') ek('kablola_' + k, p, ['et_kablo', { k }], T.kablo, 'repair', () => onar(O, k, 'kablo')); else if (x.gecici > 0 && t === 'sigorta' && x.eskiTip === 'sigorta') ek('sigorta_' + k, p, ['et_sigorta', { k }], T.sigorta, 'repair', () => { harca(O, o); onar(O, k, 'sigorta'); }); continue; }
+    const x = s.sis[k]; if (!x.bozuk) { if (x.gecici > 0 && t === 'bant') ek('bantla_' + k, p, ['et_bant_tazele', { k }], T.bant, 'repair', () => onarBant(O, k)); else if (x.gecici > 0 && t === 'kablo_makara') ek('kablola_' + k, p, ['et_kablo', { k }], T.kablo, 'repair', () => onar(O, k, 'kablo')); else if (x.gecici > 0 && t === 'sigorta' && x.eskiTip === 'sigorta') ek('sigorta_' + k, p, ['et_sigorta', { k }], T.sigorta, 'repair', () => { harca(O, o); onar(O, k, 'sigorta'); }); else if (x.gecici > 0 && !e && s.parca > 0) ek('degis_' + k, p, ['et_degis', { k, n: s.parca }], 3, 'repair', () => degis(O, k)); continue; }
     if (s.inek.hal === 'ye' && s.inek.hedef === k || s.inek.hal === 'cek' && s.inek.hedef === k) continue;
     const ac = { onem: .05, k };
     if (t === 'bant') ek('bantla_' + k, p, ['et_bant', { k }], T.bant, 'repair', () => onarBant(O, k), ac);
@@ -165,32 +178,32 @@ function adaylar_(O, o) {
     else ek('bozuk_' + k, p, ['et_kablo_gerek', { k }], 0, null, null, ac);
   }
   // makineler
-  for (const k of ['halka', 'oks_makine', 'sogutucu', 'motor_kol']) { const x = s.mak[k]; if (x.bozuk) { if (t === 'anahtar') ek('anahtar_' + k, I[k].p, ['et_anahtar', { k }], T.anahtar, 'repair', () => onar(O, k, 'anahtar'), { onem: .05 }); else if (t === 'bant' && k === 'motor_kol') ek('bantla_' + k, I[k].p, ['et_bant', { k }], T.bant, 'repair', () => onarBant(O, k), { onem: .05 }); else if (k === 'motor_kol') ek('bozuk_' + k, I[k].p, ['et_kol_gerek'], 0, null, null); else ek('vur_' + k, I[k].p, ['et_vur', { k }], T.vur, 'repair', () => { onar(O, k, 'vur', O.r.ara(...O.d.bant.vurSure)); gurultu(O, o.p, .6, 7); O.de('vurdu', { k }); }, { onem: .05 }); }
-    else if (x.gecici > 0 && t === 'anahtar') ek('anahtar_' + k, I[k].p, ['et_anahtar', { k }], T.anahtar, 'repair', () => onar(O, k, 'anahtar')); }
+  for (const k of ['halka', 'oks_makine', 'sogutucu', 'motor_kol']) { const x = s.mak[k]; if (k === 'halka' && !s.gel.halka) continue; if (x.bozuk) { if (t === 'anahtar') ek('anahtar_' + k, I[k].p, ['et_anahtar', { k }], T.anahtar, 'repair', () => onar(O, k, 'anahtar'), { onem: .05 }); else if (t === 'bant' && k === 'motor_kol') ek('bantla_' + k, I[k].p, ['et_bant', { k }], T.bant, 'repair', () => onarBant(O, k), { onem: .05 }); else if (k === 'motor_kol') ek('bozuk_' + k, I[k].p, ['et_kol_gerek'], 0, null, null); else ek('vur_' + k, I[k].p, ['et_vur', { k }], T.vur, 'repair', () => { onar(O, k, 'vur', O.r.ara(...O.d.bant.vurSure)); gurultu(O, o.p, .6, 7); O.de('vurdu', { k }); }, { onem: .05 }); }
+    else if (x.gecici > 0 && t === 'anahtar') ek('anahtar_' + k, I[k].p, ['et_anahtar', { k }], T.anahtar, 'repair', () => onar(O, k, 'anahtar')); else if (x.gecici > 0 && !e && s.parca > 0) ek('degis_' + k, I[k].p, ['et_degis', { k, n: s.parca }], 3, 'repair', () => degis(O, k)); }
   if (s.mak.reaktor.bozuk) ek('reaktor', I.reaktor.p, ['et_reaktor'], 4, 'push_button', () => onar(O, 'reaktor', 'dugme'), { onem: .12, yakin: 1.5 });
-  if (s.yakit !== 'iyi' && s.evre !== 'istasyon' && s.evre !== 'kalkis' && !s.mak.reaktor.bozuk) ek('yakit', I.reaktor.p, ['et_yakit_' + s.yakit], O.d.tempo.yakitDuzelt, 'repair', () => { s.yakit = 'iyi'; O.de('yakit_duzeldi', {}); O.mesaj('o_yakit_duzeldi'); }, { onem: .04 });
+  if (s.yakit === 'kirli' && s.evre !== 'istasyon' && s.evre !== 'kalkis' && !s.mak.reaktor.bozuk) ek('yakit', I.reaktor.p, ['et_yakit_kirli'], O.d.tempo.yakitDuzelt, 'repair', () => { s.yakit = 'iyi'; O.de('yakit_duzeldi', {}); O.mesaj('o_yakit_duzeldi'); }, { onem: .04 });
   for (const d of s.delik) { const y = t === 'bant' ? O.d.delik.bant : t && YAMA.includes(t) ? O.d.delik.yama : 0; ek('delik_' + d.id, d.p, [t === 'bant' ? 'et_delik_bant' : y ? 'et_delik_tika' : 'et_delik', { k: t }], y, y ? 'repair' : null, y ? () => { const i = s.delik.indexOf(d); if (i >= 0) s.delik.splice(i, 1); const kal = t === 'bant' || t === 'tabak'; if (kal && s.evre !== 'istasyon') s.yama.push({ p: [...d.p], t: O.r.ara(...O.d.eva.yamaSure) }); if (t !== 'bant') { harca(O, o); if (!kal) s.sefer.sonra.push({ t: O.r.ara(...O.d.delik.gecici), e: ['delik', 1, h.oda(d.p[2])] }); } O.de('delik_kapandi', { p: d.p, k: t, gecici: !kal }); } : null, { onem: .08, yakin: 1.7, erisim: 2.2 }); }
   // köprü
   if (!s.panelAcik && s.evre === 'yorunge') ek('panel_ac', I.rota.p, ['et_panel_ac'], 2, 'push_button', () => { s.panelAcik = true; O.de('panel_acildi', {}); }, { onem: .06 });
-  if (gvTip(s, 'ayril')) ek('ayril', I.rota.p, ['et_ayril'], 1.5, 'push_button', () => { O.ayril(); }, { onem: .06 });
-  if (!s.mak.motor_kol.bozuk) ek('motor_kol', I.motor_kol.p, [s.motor.yan ? 'et_motor_dur' : 'et_motor'], 0, 'pull_lever', () => motorYak(O, !s.motor.yan));
+  for (const tur of ['kirilma', 'gelisim', 'rota']) { const Y = s.oylama?.[tur]; if (!Y) continue; const k = Y.oy[o.i], n = k == null ? 0 : (k + 1) % Y.L.length, ad = x => (tur === 'rota' ? (x === 'proxima' ? 'du_proxima' : 'du_' + s.rota.kat[s.rota.yer[0] + 1][x]?.id) : tur === 'gelisim' ? 'gel_' + x : 'kr_' + x); ek('oy_' + tur, I.rota.p, ['et_oy', { k: ad(Y.L[n]) }], .25, 'push_button', () => oyCevir(O, o, tur), { onem: .09, yakin: 1.4 }); break; }
+  if (!s.mak.motor_kol.bozuk && !s.motor.yan && (s.evre === 'yorunge' || s.evre === 'durak' || s.evre === 'varis')) ek('motor_kol', I.motor_kol.p, ['et_motor_rotasiz'], 0, null, null, { onem: -.05 }); else if (!s.mak.motor_kol.bozuk) ek('motor_kol', I.motor_kol.p, [s.motor.yan ? 'et_motor_dur' : 'et_motor'], 0, 'pull_lever', () => motorYak(O, !s.motor.yan));
   if (s.goktasi && !s.goktasi.kacti) ek('kacis', I.kacis.p, ['et_kacis'], O.d.goktasi.kacisSure, 'push_button', () => { if (s.goktasi) { s.goktasi.kacti = true; O.de('kacis', {}); } }, { onem: .14 });
-  const gv = s.gorev; if (gv?.tip === 'rota') ek('rota', I.rota.p, ['et_rota'], 2, 'push_button', () => { gv.ilerleme = 1; O.de('rota', {}); });
-  if (gv?.tip === 'inis') ek('inis', I.inis.p, ['et_inis'], 3, 'push_button', () => { gv.ilerleme = 1; O.de('inis', {}); }, { onem: .06 });
   // hava kilidi
+  if (s.evre === 'varis') return L;
   if (s.kilit) ek('kilit_iptal', I.hava_kilidi.p, ['et_kilit_iptal'], 1.6, 'push_button', () => { s.kilit = null; O.de('kilit_kapandi', {}); }, { onem: .14, yakin: 1.5 });
   else if (s.hk.zor) ek('kilit_iptal', I.hava_kilidi.p, ['et_kilit_iptal'], .8, 'push_button', () => kilitIste(O, 'ic'), { onem: .16, yakin: 2, erisim: 2.4 });
   else if (!kilitBagli(O)) { const K = s.hk, dis = K.is === 'ic' || !K.is && K.dis < .5, ici = s.oy.some(q => q !== o && odada(q) && !(q.olu > 0)); ek('kilit', I.hava_kilidi.p, [dis ? (ici ? 'et_kilit_dis_ici' : 'et_kilit_dis') : 'et_kilit_ic'], .4, 'push_button', () => kilitIste(O, dis ? 'dis' : 'ic'), { yakin: 1.2 }); }
-  if (s.evre !== 'istasyon') { if (!o.ip) ek('ip', I.ip.p, ['et_ip'], .8, 'push_button', () => { o.ip = true; O.de('ip_takildi', { i: o.i }); }, { yakin: 1.3 }); else ek('ip', I.ip.p, ['et_ip_coz'], .4, 'push_button', () => { o.ip = false; O.de('ip_cozuldu', { i: o.i }); }, { yakin: 1, onem: -.1 }); if (!e) for (const k of ['goze', 'levha']) if (s.eva[k] && !s.eva[k].tamam) ek(k + '_al', I[k + '_al'].p, ['et_' + k + '_al'], .6, 'push_button', () => al(O, o, O.esyaKoy(k, o.p)), { yakin: 1.4, erisim: 2.2, onem: .05 }); rafAday(O, o, ek); }
+  if (s.evre !== 'istasyon') { if (!o.ip) ek('ip', I.ip.p, ['et_ip'], .8, 'push_button', () => { o.ip = true; O.de('ip_takildi', { i: o.i }); }, { yakin: 1.3 }); else ek('ip', I.ip.p, ['et_ip_coz'], .4, 'push_button', () => { o.ip = false; O.de('ip_cozuldu', { i: o.i }); }, { yakin: 1, onem: -.1 }); if (!e) for (const k of ['goze', 'levha']) if (s.disIs[k] && !s.disIs[k].tamam) ek(k + '_al', I[k + '_al'].p, ['et_' + k + '_al'], .6, 'push_button', () => al(O, o, O.esyaKoy(k, o.p)), { yakin: 1.4, erisim: 2.2, onem: .05 }); rafAday(O, o, ek); }
   if ((o.beden === 'yolcu' || !o.giysi) && s.evre !== 'istasyon') ek('giysi', I.giysi.p, ['et_giysi'], O.d.olum.giyin, 'push_button', () => { o.beden = 'murettebat'; o.no = null; o.giysi = true; O.de('giyindi', { i: o.i }); });
   // mutfak
-  if (!e && !yercekimsiz(O)) ek('kahve', I.kahve.p, ['et_kahve'], 3, 'push_button', () => { const k = O.esyaKoy('kupa', o.p, true); al(O, o, k); O.de('kahve_hazir', {}); });
-  if (!e) { ek('elma', I.elma.p, ['et_elma'], .5, 'push_button', () => al(O, o, O.esyaKoy('elma', o.p))); ek('saman', I.saman.p, ['et_saman'], .7, 'push_button', () => al(O, o, O.esyaKoy('saman', o.p)), { erisim: 2.2 }); ek('sigortaAl', I.sigorta.p, ['et_sigorta_al'], .5, 'push_button', () => al(O, o, O.esyaKoy('sigorta', o.p))); }
+  const mut = s.atilan !== 'yemek', ah = s.atilan !== 'ahir';
+  if (!e && mut && !yercekimsiz(O)) ek('kahve', I.kahve.p, ['et_kahve'], 3, 'push_button', () => { const k = O.esyaKoy('kupa', o.p, true); al(O, o, k); O.de('kahve_hazir', {}); });
+  if (!e) { if (mut && s.depo.elma > 0) ek('elma', I.elma.p, ['et_elma', { n: s.depo.elma }], .5, 'push_button', () => { s.depo.elma--; al(O, o, O.esyaKoy('elma', o.p)); }); if (ah) ek('saman', I.saman.p, ['et_saman'], .7, 'push_button', () => al(O, o, O.esyaKoy('saman', o.p)), { erisim: 2.2 }); ek('sigortaAl', I.sigorta.p, ['et_sigorta_al'], .5, 'push_button', () => al(O, o, O.esyaKoy('sigorta', o.p))); }
   // ahır
-  const b = h.v.ahirBolme, kp = [b.x0, .9, (b.kapi0 + b.kapi1) / 2]; ek('ahir_kapi', kp, [s.kapi.ahir ? 'et_kapi_kapat' : 'et_kapi_ac'], 0, 'push_button', () => O.ahirCevir(), { yakin: 1.3 });
-  if ((t === 'saman' || t === 'elma') && s.yemlik < .5 && !s.inek.yok) ek('yemle', I.yemlik.p, ['et_yemle'], 1, 'push_button', () => { harca(O, o); s.yemlik = t === 'saman' ? 1 : .5; O.de('yemlendi', {}); }, { onem: .06, yakin: 1.6 });
+  const b = h.v.ahirBolme, kp = [b.x0, .9, (b.kapi0 + b.kapi1) / 2]; if (ah) ek('ahir_kapi', kp, [s.kapi.ahir ? 'et_kapi_kapat' : 'et_kapi_ac'], 0, 'push_button', () => O.ahirCevir(), { yakin: 1.3 });
+  if ((t === 'saman' || t === 'elma') && s.yemlik < .5 && !s.inek.yok && ah) ek('yemle', I.yemlik.p, ['et_yemle'], 1, 'push_button', () => { harca(O, o); s.yemlik = t === 'saman' ? 1 : .5; O.de('yemlendi', {}); }, { onem: .06, yakin: 1.6 });
   // inek
-  const n = s.inek; if (n.yok); else if (n.hal === 'ye' || n.hal === 'cek' && s.oy.length > 1) { const a = inekAgiz(n); if (e) ek('cek_dolu', a, ['et_cek_dolu'], 0, null, null, { erisim: 2.3 }); else ek('cek', a, ['et_cek'], 0, 'pull', () => cekBasla(O, o), { erisim: 2.4, yakin: 2.0, onem: .1, basili: true }); }
+  const n = s.inek; if (n.yok || n.disarida); else if (n.hal === 'ye' || n.hal === 'cek' && s.oy.length > 1) { const a = inekAgiz(n); if (e) ek('cek_dolu', a, ['et_cek_dolu'], 0, null, null, { erisim: 2.3 }); else ek('cek', a, ['et_cek'], 0, 'pull', () => cekBasla(O, o), { erisim: 2.4, yakin: 2.0, onem: .1, basili: true }); }
   else if (!e && (n.hal === 'ahir' || n.hal === 'saskin')) ek('oksa', [n.p[0], n.p[1] + 1.1, n.p[2]], ['et_oksa'], 1.5, 'push_button', () => O.de('oksadi', { p: n.p }), { onem: -.1 });
   // yolcular
   for (const y of s.yolcu) if (['yuru', 'is', 'bekle'].includes(y.hal) && y.yer !== 'ist') ek('yolcu_' + y.no, [y.p[0], y.p[1] + 1.2, y.p[2]], [e && ag(t) ? 'et_yonlendir_dolu' : 'et_yonlendir', { no: y.no }], 0, 'guide', e && ag(t) ? null : () => yonlendir(O, o, y), { basili: true, onem: .08, yakin: 1.5 });
@@ -200,7 +213,8 @@ function adaylar_(O, o) {
   if (t === 'kupa' && e.dolu) ek('ic', [o.p[0], o.p[1] + 1, o.p[2]], ['et_ic'], 1.4, 'drink', () => { e.dolu = false; o.kahve = O.d.oyuncu.kahveSure; s.kahveIcildi++; O.de('icti', { i: o.i }); }, { onem: -.45, yakin: 9 });
   return L;
 }
-const gvTip = (s, t) => s.gorev?.tip === t;
+/** Bantlı, yumruklanmış parça enkazdan sökülenle değişir: artık kalıcı. */
+function degis(O, k) { if (O.s.parca < 1) return; O.s.parca--; onar(O, k, 'parca'); }
 function onarBant(O, k) { const x = O.s.sis[k] ?? O.s.mak[k]; if (x.bozuk) x.eskiTip = x.bozuk; onar(O, k, 'bant', O.r.ara(...O.d.bant.sure)); }
 function harca(O, o) { const e = O.esya(o.el); O.esyaSil(e); o.el = null; }
 
@@ -216,7 +230,7 @@ function etkilesim(O, o, g, dt, ser) {
   if (a.surekliYap) { o.kul = { id: a.id, t: 0, sure: 0, tur: a.tur }; a.surekliYap(dt); return; }
   if (a.sure === 0) { if (yeni) { O.de('kullandi', { i: o.i, id: a.id, tur: a.tur, p: a.p }); a.yap(); o.anlik = { tur: a.tur, t: O.s.t }; } return; }
   if (!o.kul || o.kul.id !== a.id) { if (!yeni && !(o.kul)) { return; } o.kul = { id: a.id, t: 0, sure: a.sure, tur: a.tur }; O.de('basladi', { i: o.i, id: a.id, tur: a.tur }); }
-  o.kul.t += dt * (o.kahve > 0 ? 1.25 : 1);
+  o.kul.t += dt * (o.kahve > 0 ? 1.25 : 1) * ((o.tok ?? 99) < O.d.aclik.ac ? .7 : 1);
   if (a.carpar && O.s.sis[a.carpar].acik && o.kul.t > 1) { O.sersemlet(o, 1.3, 'carpildi'); O.de('carpildi', { k: a.carpar, p: a.p }); suc(O, 'sen', 'salteri_kapatmadi'); o.basiliydi = true; return; }
   if (o.kul.t >= a.sure) { o.kul = null; o.basiliydi = true; O.de('bitti', { i: o.i, id: a.id, tur: a.tur }); a.yap(); }
 }

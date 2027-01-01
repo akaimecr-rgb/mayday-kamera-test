@@ -1,0 +1,14 @@
+{
+  "aciklama": "Rıhtımdaki yük: yer (kaç yer kaplar), kg (0 hafif .. 2 ağır), puan (sağ varırsa). Metin: yk_<ad>, yg_<ad> getirisi, yb_<ad> belası.",
+  "sinir": 12, "gemide": 4,
+  "tur": {
+    "agac": {"yer": 0, "kg": 0, "puan": 50},
+    "inek": {"yer": 3, "kg": 2, "puan": 30}, "tavuk": {"yer": 2, "kg": 0, "puan": 15}, "maymun": {"yer": 1, "kg": 1, "puan": 20}, "kedi": {"yer": 1, "kg": 0, "puan": 10}, "kopek": {"yer": 1, "kg": 1, "puan": 15},
+    "yakit": {"yer": 1, "kg": 1, "puan": 0}, "yiyecek": {"yer": 1, "kg": 1, "puan": 0}, "tohum": {"yer": 1, "kg": 0, "puan": 5}, "parca": {"yer": 1, "kg": 1, "puan": 0},
+    "yolcu": {"yer": 1, "kg": 2, "puan": 10}
+  },
+  "huyPuan": {"kacak": 25, "kaptan": 25, "hirsiz": 20, "dugmeci": 25, "elektrikci": 20, "kilitci": 25, "horlayan": 15, "hafif": 15, "yorulmaz": 20, "tamirci": 10, "asci": 10, "agir": 10},
+  "hiz": [0.95, 0.8, 0.58], "ikiHiz": 0.95, "at": [1, 0.7, 0.34],
+  "ver": {"yakit": 1, "yiyecek": 3, "tohum": 2, "parca": 2},
+  "yerler": [[24.9, -7.6], [26.8, -7.6], [28.7, -7.6], [30.6, -7.6], [24.9, -5.4], [26.8, -5.4], [28.7, -5.4], [30.6, -5.4], [24.9, 1.4], [26.8, 1.4], [28.7, 1.4], [30.6, 1.4], [32.5, 1.4], [24.9, 3.6], [28.7, 3.6], [30.6, 3.6], [32.5, 3.6], [30.6, 5.8], [32.5, 5.8], [34.4, 5.8]]
+}

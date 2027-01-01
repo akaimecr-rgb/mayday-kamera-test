@@ -5,16 +5,20 @@ import { gecici } from './yukle.js';
 import { seyrelt } from './hafif.js';
 import { ayir } from './kollar.js';
 const GOLGE_M = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); /* yalnız gölge düşüren gövde */
+const TAM = new WeakMap(); /* seyrek geometri → aslı */
 const AZ = new WeakMap(); /* geometri → [tam, orta, uzak] (kopyalar paylaşır) */
 const D = T.MathUtils.damp, v = new T.Vector3(), q = new T.Quaternion();
+/** Yakın yüzde ışık patlamasın: parlak değerler yumuşakça bastırılır. Kask camı ince ve sütsüz. */
+const YUM = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'float kL=dot(outgoingLight,vec3(.299,.587,.114));if(kL>.42)outgoingLight*=(.42+(kL-.42)/(1.+(kL-.42)*2.4))/kL;\n#include <opaque_fragment>'); };
+function yumusat(m) { if (m.name === 'Kask') { m.opacity = .035; m.envMapIntensity = .2; m.roughness = .18; } else if (m.name === 'KaskParlama') { m.opacity = .3; m.transparent = true; } else if (m.isMeshStandardMaterial) m.onBeforeCompile = YUM; }
 export class Kisi {
   constructor(tur, g, sahne, a = {}) {
     this.tur = tur; this.kok = new T.Group(); this.kok.name = 'Kisi_' + tur; this.ic = g ? (a.kopya ? clone(g.scene) : g.scene) : gecici(tur); this.kok.add(this.ic); sahne.add(this.kok); this.gecici = !g; this.yon = 0; this.morf = {}; this.morfH = {}; this.elle = {}; this.kirpT = 2; this.mesh = [];
     this.mix = new T.AnimationMixer(this.ic); this.klip = {}; for (const c of g?.animations ?? []) this.klip[c.name] = c; this.act = null; this.ad = null; this.d = {};
-    this.ic.traverse(n => { if (n.name) this.d[n.name] ??= n; if (n.isMesh) { this.mesh.push(n); n.castShadow = !/^Kask$|Cam/.test(n.material.name); n.receiveShadow = true; n.frustumCulled = false; if (n.morphTargetDictionary) for (const k in n.morphTargetDictionary) (this.morf[k] ??= []).push([n, n.morphTargetDictionary[k]]); if (/^Kask$/.test(n.material.name)) { n.material.depthWrite = false; n.renderOrder = 5; } } });
+    this.ic.traverse(n => { if (n.name) this.d[n.name] ??= n; if (n.isMesh) { this.mesh.push(n); yumusat(n.material); n.castShadow = !/^Kask$|Cam/.test(n.material.name); n.receiveShadow = true; n.frustumCulled = false; if (n.morphTargetDictionary) for (const k in n.morphTargetDictionary) (this.morf[k] ??= []).push([n, n.morphTargetDictionary[k]]); if (/^Kask$/.test(n.material.name)) { n.material.depthWrite = false; n.renderOrder = 5; } } });
     if (a.renk) this.renk(a.renk);
   }
-  renk(c, malz = 'Tulum') { for (const m of this.mesh) if (m.material.name === malz) { m.material = m.material.clone(); m.material.color.set(c); } }
+  renk(c, malz = 'Tulum') { for (const m of this.mesh) if (m.material.name === malz) { m.material = m.material.clone(); m.material.color.set(c); yumusat(m.material); } }
   oynat(ad, a = {}) {
     if (!this.klip[ad]) { ad = (a.yedek ?? []).find(k => this.klip[k]) ?? (this.klip.idle ? 'idle' : Object.keys(this.klip)[0]); if (!ad) return null; }
     if (this.ad === ad && !a.bastan) { if (this.act) this.act.timeScale = a.hiz ?? 1; return this.act; }
@@ -36,7 +40,7 @@ export class Kisi {
   yerlestir(p, yon) { this.kok.position.set(p[0], p[1], p[2]); if (yon != null) this.kok.rotation.y = yon; }
   dunya(ad, out = new T.Vector3()) { const f = this.fpEl?.[ad]; if (f) return out.copy(f); const n = this.d[ad]; if (!n) { this.kok.getWorldPosition(out); out.y += ad === 'Bas' ? 1 : .7; return out; } return n.getWorldPosition(out); }
   /** 0 tam, 1 orta, 2 uzak, 3 cam arkasında uyuyan: aynı iskelet, daha az üçgen. */
-  hafif(n) { if (this.az === n || this.gecici) return; this.az = n; for (const m of this.mesh) { const g = m.userData.tam ??= m.geometry; let L = AZ.get(g); if (!L) { g.computeBoundingBox(); const b = g.boundingBox, h = Math.max(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z), b0 = this.boyH ??= Math.max(...this.mesh.map(q => { q.geometry.computeBoundingBox(); const k = q.geometry.boundingBox; return Math.max(k.max.x - k.min.x, k.max.y - k.min.y, k.max.z - k.min.z); })); void h; L = [g, null, null, null, b0]; AZ.set(g, L); } m.geometry = L[n] ??= g.index && g.index.count > 900 ? seyrelt(g, L[4] * [0, .009, .02, .056][n]) : g; } }
+  hafif(n) { if (this.az === n || this.gecici) return; this.az = n; for (const m of this.mesh) { const g = TAM.get(m.geometry) ?? m.geometry; let L = AZ.get(g); if (!L) { g.computeBoundingBox(); const b = g.boundingBox, h = Math.max(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z), b0 = this.boyH ??= Math.max(...this.mesh.map(q => { q.geometry.computeBoundingBox(); const k = q.geometry.boundingBox; return Math.max(k.max.x - k.min.x, k.max.y - k.min.y, k.max.z - k.min.z); })); void h; L = [g, null, null, null, b0]; AZ.set(g, L); } m.geometry = L[n] ??= g.index && g.index.count > 900 ? seyrelt(g, L[4] * [0, .009, .02, .056][n]) : g; if (m.geometry !== g) TAM.set(m.geometry, g); } }
   /** Birinci şahıs: aşağı bakınca gövde ve bacaklar görünür; baş ve kollar çizilmez ama gölgede durur. */
   fpKip(ac, golge) {
     if (!ac && !this.fpL || this.gecici) return; if (!this.fpL) { this.fpL = []; for (const m of this.mesh) { if (!m.isSkinnedMesh) continue; const yap = (g, mal) => { const q = new T.SkinnedMesh(g, mal); q.bind(m.skeleton, m.bindMatrix); q.position.copy(m.position); q.quaternion.copy(m.quaternion); q.scale.copy(m.scale); q.frustumCulled = false; m.parent.add(q); return q; }, a = ayir(m), g = a.govde && yap(a.govde, m.material), h = m.castShadow && yap(m.geometry, GOLGE_M); if (g) { g.receiveShadow = true; g.castShadow = false; } if (h) { h.castShadow = true; h.receiveShadow = false; } this.fpL.push([m, g, h, m.layers.mask]); } }
