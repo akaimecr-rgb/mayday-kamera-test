@@ -50,7 +50,7 @@ export function evreGec(O, e) {
 /** Bir etap başlar: hedef durağa uçuş. */
 export function yolBasla(O, D, uzak) {
   const s = O.s; s.durak = null; s.bi = Math.min(5, s.rota.yol.length); evre(O, 'yol', D.hava); const n = O.kisiSay(), u = uzak ?? Math.max(.1, s.ly - D.ly); O.L = kartlar(O); s.sefer.enCokYolcu = Math.min(4, 1 + (s.bi >= 2) + (n > 2)); s.sefer.aclikKat = .55 + .08 * s.bi + .06 * n;
-  s.etap = { no: s.bi, uzak: u, son: D.ly, id: D.id }; O.M.ucus.ucusKur(O, { uzak: u, tehlike: [D.id], durak: D.id, tohum: s.tohum * 13 + s.bi * 101, sure: Math.round(O.sefer.yol.sure * kis(u / .6, .55, 1.3)), zor: kis(s.bi / 4, 0, 1) }); O.de('yola_cikti', { id: D.id, hava: D.hava }); O.mesaj('yo_cik', { k: 'du_' + D.id });
+  s.etap = { no: s.bi, uzak: u, son: D.ly, id: D.id }; O.M.ucus.ucusKur(O, { uzak: u, tehlike: [D.id], durak: D.id, tohum: s.tohum * 13 + s.bi * 101, sure: Math.round(O.sefer.yol.sure * kis(u / .6, .55, 1.3) * (s.bi ? 1.06 : .58)) /* ilk etap kısa: dışarısı erken başlasın */, zor: kis(s.bi / 4, 0, 1) }); O.de('yola_cikti', { id: D.id, hava: D.hava }); O.mesaj('yo_cik', { k: 'du_' + D.id });
 }
 /** Etap başına destedeki kart: yolun belli yerinde, tek bir aksilik (kalabalıkta iki). */
 function kartlar(O) { const s = O.s, A = O.sefer.yol.kartAra, L = s.deste.olay, n = O.kisiSay() > 2 ? 2 : 1, y = []; for (let i = 0; i < n; i++) { const ad = L[(s.bi * 2 + i) % L.length]; if (ad) y.push({ ad, yer: A[0] + (A[1] - A[0]) * O.r.bir() + i * .2 }); } return y; }
@@ -88,6 +88,7 @@ export function seferAdim(O, dt) {
   oylamaAdim(O, dt, (tur, ne, k) => { void k; if (tur === 'rota') (s.ayril = { k: ne, t: O.sefer.durak.ayril }, O.mesaj('du_ayril')); else if (tur === 'gelisim') gelSecildi(O, ne); else kirilmaSecildi(O, ne); });
   yakitAdim(O, dt); gelAdim(O, dt); kirilmaAdim(O, dt); if (s.kirilT > 0 && (s.kirilT -= dt) <= 0) kirilmaBasla(O);
   if (s.evre === 'yol') uyanma(O, dt); const disi = s.oy.some(o => o.yer === 'dis' && !(o.olu > 0));
+  if (s.evre === 'yol' && s.ucus && s.motor.yan && !s.oylama.kirilma && !s.atilacak && s.evreT > 30 && s.t - (s.canliT ?? 0) > O.sefer.yol.sakin[Math.min(3, O.kisiSay() - 1)]) kucukOlay(O);
   switch (s.evre) {
     case 'yorunge': if (s.evreT > 7) { rotaGit(O, 0); s.siradaki = 0; s.sis.motor.acik = true; siradaki(O); motorYak(O, true, 'gemi'); } break; /* ilk durak hep mezarlık, motor zaten çalışıyor */
     case 'yol': { const u = s.ucus, E = s.etap; if (!u) break; if (u.kalan <= 0) { durakBasla(O); break; } s.ly = Math.min(s.ly, E.son + u.kalan); const g = 1 - u.kalan / E.uzak; const c = O.L[0]; if (c && g > c.yer && s.baski < 2 + O.kisiSay() && !s.oylama.kirilma && !s.atilacak) { O.L.shift(); kartOyna(O, c.ad); } break; }
@@ -97,6 +98,12 @@ export function seferAdim(O, dt) {
     case 'inis': { const u = s.ucus; if (!u) break; if (u.dumen != null) u.sonDumen = u.dumen; s.ly = Math.min(s.ly, Math.round((u.h ?? u.kalan / (u.uzak || 1)) * s.etap.ly0 * 1000) / 1000); if (!s.motor.yan && calisir(O, 'motor') && !s.sabitMotor) motorYak(O, true, 'gemi'); if (u.indi) indi(O, u.indi.guc ?? 0); break; }
     case 'varis': varisAdim(O, dt); break;
   }
+}
+/** Uzun sakinlikte yüklediklerinden biri küçük bir iş çıkarır. */
+function kucukOlay(O) {
+  const s = O.s, H = s.deste.hayvan, L = []; s.canliT = s.t; if (s.yolcu.some(y => y.hal === 'uyur' && !y.gitti)) L.push('yolcu', 'yolcu'); if (!s.inek.yok && !s.inek.disarida && !s.kapi.ahir && s.atilan !== 'ahir') L.push('inek'); for (const h of ['tavuk', 'maymun', 'kedi']) if (H.includes(h) && !s.sis.isik.bozuk) L.push(h); if (s.fidan.hal === 'askida' && s.fidan.su > 30 && O.kisiSay() > 1) L.push('fidan'); const k = O.r.sec(L.length ? L : ['yolcu']);
+  if (k === 'yolcu') { yolcuKaldir(O, 'ruya'); return; } if (k === 'inek') { s.inek.kapiKim = 'inek'; O.kapiAhir(true, 'inek'); O.mesaj('ko_inek'); return; } if (k === 'fidan') { s.fidan.su = 24; O.de('fidan_susadi', {}); O.mesaj('ko_fidan'); return; }
+  const a = k === 'kedi' || bozukMu(O, 'sogutucu') ? 'isik' : O.r.sec(['isik', 'sogutucu']); O.kaynak = k; ariza(O, a, a === 'isik' ? 'sigorta' : 'sikisti', null); O.kaynak = null; O.mesaj('ko_' + k);
 }
 /** Bela yükten doğar: ne kadar çok ve ne kadar huylu yolcu, o kadar sık uyanan. Kedi sakinleştirir. */
 function uyanma(O, dt) { const s = O.s, L = s.yolcu.filter(y => !y.gitti), n = L.length, h = L.filter(y => y.huy).length; if (!n) return; s.uyanT = (s.uyanT ?? O.r.ara(45, 80)) - dt * (.35 + n * .035 + h * .07) * (s.deste.hayvan.includes('kedi') ? .8 : 1); if (s.uyanT > 0 || s.baski > 2 + O.kisiSay()) return; s.uyanT = O.d.yolcu.uyan[Math.min(4, O.kisiSay()) - 1] * O.r.ara(.8, 1.25); yolcuKaldir(O, 'ruya'); }

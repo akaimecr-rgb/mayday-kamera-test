@@ -32,7 +32,7 @@ export function ariza(O, k, tip, kim, neden, i) {
   O.de('ariza', { k, tur: tip, kim, p: O.yer(k), kaynak: O.kaynak ?? kim ?? 'gemi' }); if (kim) suc(O, kim, neden ?? 'ariza', i != null ? { k, i } : { k }); return true;
 }
 export function onar(O, k, tur, sure = 0) {
-  const x = O.s.sis[k] ?? O.s.mak[k]; x.bozuk = null; x.gecici = sure * (O.kisiSay() < 2 ? O.d.tempo.yalniz.bant : 1); x.tur = sure ? tur : null; x.i = O.aktor ?? null; x.uyardi = false; x.kabloGeri = false; O.s.tamir[tur] = (O.s.tamir[tur] ?? 0) + 1; O.de('onarildi', { k, tur, gecici: sure > 0, p: O.yer(k) });
+  const x = O.s.sis[k] ?? O.s.mak[k]; x.bozuk = null; x.kac = sure ? (x.kac ?? 0) + 1 : 0; x.gecici = sure * x.kac * (O.kisiSay() < 2 ? O.d.tempo.yalniz.bant : 1); /* aynı şeye her geçici tamir bir öncekinden uzun dayanır: döngüye girmez */ x.tur = sure ? tur : null; x.i = O.aktor ?? null; x.uyardi = false; x.kabloGeri = false; O.s.tamir[tur] = (O.s.tamir[tur] ?? 0) + 1; O.de('onarildi', { k, tur, gecici: sure > 0, p: O.yer(k) });
 }
 export const bozukMu = (O, k) => !!(O.s.sis[k] ?? O.s.mak[k])?.bozuk;
 
@@ -65,7 +65,7 @@ export function sistemAdim(O, dt) {
   // enerji
   const fir = s.firtina && s.firtina.t > 0;
   // kalıcı yıpranma (uyku atlamaları) ve geminin kusuru
-  const yp = k => s.yip.reduce((a, x) => a + (x === k), 0), ku = O.V?.deste.kusur[s.kusur] ?? {}, bGun = s.panelAcik === false || s.evre === 'istasyon' ? 0 : s.bolge ? O.V.bolge[s.bolge].gunes : s.durak?.id === 'gunes' ? 1.5 : 1, GL = O.V.gelisim.liste, pilEn = (s.kusur === 'zayif_pil' ? ku.enCok : 100) - 12 * yp('pil') + (s.gel?.ikinci_pil ? GL.ikinci_pil.pil : 0), dunya = s.evre === 'istasyon' || s.evre === 'kalkis';
+  const yp = k => s.yip.reduce((a, x) => a + (x === k), 0), ku = O.V?.deste.kusur[s.kusur] ?? {}, bGun = s.panelAcik === false || s.evre === 'istasyon' ? 0 : s.bolge ? O.V.bolge[s.bolge].gunes : s.durak?.id === 'gunes' ? 1.5 : 1, GL = O.V.gelisim.liste, pilEn = (s.kusur === 'zayif_pil' ? ku.enCok : 100) - 12 * yp('pil') + (s.gel?.ikinci_pil ? GL.ikinci_pil.pil : 0), dunya = s.evre === 'istasyon' || s.evre === 'kalkis' || s.evre === 'varis'; /* gezegende yerçekimi ve hava bedava */
   s.uretim = (E.gunes + (s.gel?.gunes_kanadi ? GL.gunes_kanadi.guc : 0) - .8 * yp('panel') - (s.disIs.goze && !s.disIs.goze.tamam ? O.d.eva.gozeGuc : 0)) * s.temiz * bGun * (fir ? E.firtinaGunes : 1) + (s.mak.reaktor.bozuk ? 0 : E.reaktor - .4 * yp('reaktor')) + (dunya ? 12 : 0) + (O.kisiSay() < 2 ? O.d.tempo.yalniz.guc : 0); s.pilEn = pilEn;
   let y = 0; for (const k of SISLER) if (s.sis[k].acik && !s.sis[k].bozuk && (k !== 'motor' || s.motor.yan)) y += E.tuketim[k]; s.yuk = y;
   s.pil = kis(s.pil + (s.uretim - y) * E.pilHiz * dt, 0, Math.max(pilEn, s.pil > pilEn ? s.pil - dt : 0));

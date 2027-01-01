@@ -31,7 +31,7 @@ function yukle(O, y, i) {
 }
 export function yukAdim(O, dt) {
   const S = O.s.ist, I = O.h.v.ist; for (const y of [...S.yuk]) {
-    if (y.kim != null) { const o = O.s.oy[y.kim]; if (!o || o.yer !== 'ist' || o.hat !== 'y_' + y.id || o.olu > 0) { y.kim = null; y.v = [0, 0, 0]; if (o?.hat === 'y_' + y.id) o.hat = null; continue; } const T = D(O).tur[y.tur], g = o.govde, u = y.tur === 'inek' ? -1.7 : T.kg === 2 ? 1.5 : .5; /* inek arkadan çekilir, kapsül önden itilir */ y.p = [o.p[0] + Math.sin(g) * u, T.kg === 2 ? 0 : .55, o.p[2] + Math.cos(g) * u]; y.yaw = g;
+    if (y.kim != null) { const o = O.s.oy[y.kim]; if (!o || o.yer !== 'ist' || o.hat !== 'y_' + y.id || o.olu > 0) { y.kim = null; y.v = [0, 0, 0]; if (o?.hat === 'y_' + y.id) o.hat = null; continue; } const T = D(O).tur[y.tur], g = o.govde, ck = y.tur === 'inek' ? -.75 : 0, u = ck ? 2 : T.kg === 2 ? 1.5 : .5; /* inek yanda yularla yürür, kapsül önden itilir */ y.p = [o.p[0] + Math.sin(g + ck) * u, T.kg === 2 ? 0 : .55, o.p[2] + Math.cos(g + ck) * u]; y.yaw = g;
       if (y.kacT != null && (y.kacT -= dt) <= 0) { o.hat = null; y.kim = null; y.v = [O.r.ara(-2.5, 2.5), 3.4, O.r.ara(-2.5, 2.5)]; O.de('yuk_kacti', { id: y.id, i: o.i, p: [...y.p] }); O.mesaj('yu_maymun'); continue; }
       if (o.p[0] < I.tunelX - 1.2) { o.hat = null; y.kim = null; if (!yukle(O, y, o.i)) O.sersemlet(o, .5, 'cekti'); } continue; }
     if (!y.v) continue; y.v[1] -= 9.8 * dt; for (let k = 0; k < 3; k++) y.p[k] += y.v[k] * dt; if (it(y.p, .38, O.h.istKutular, true, y.p[1] + .1, y.p[1] + .6)) { y.v[0] *= .5; y.v[2] *= .5; } const tun = y.p[0] < I.tunelX; y.p[0] = kis(y.p[0], I.sinir[0], I.sinir[1] - .5); y.p[2] = tun ? kis(y.p[2], -2.7, -1.3) : kis(y.p[2], I.sinir[2] + .5, I.sinir[3] - .5);
